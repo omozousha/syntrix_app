@@ -387,6 +387,20 @@ export function QRScanner({ onClose, onScan }: QRScannerProps) {
       if (zoom) {
         const initialZoom = clamp(Math.min(2, zoom.max), zoom.min, zoom.max);
         setZoomValue(initialZoom);
+        // Raw track path first: Android WebView honours top-level `zoom`/`focusMode`
+        // far more reliably than the `advanced` wrapper form used by html5-qrcode.
+        const track = getLiveTrack();
+        if (track) {
+          try {
+            await track.applyConstraints({
+              advanced: [{
+                zoom: initialZoom,
+                focusMode: 'continuous',
+              } as unknown as MediaTrackConstraintSet] } as MediaTrackConstraints);
+          } catch {
+            // Fall through to library path below.
+          }
+        }
         await ignoreScannerError(activeScanner.applyVideoConstraints({ advanced: [{ zoom: initialZoom } as MediaTrackConstraintSet] } as MediaTrackConstraints));
       }
       // Update torch state after successful start
@@ -409,8 +423,27 @@ export function QRScanner({ onClose, onScan }: QRScannerProps) {
     if (!scannerRef.current || !zoomCapability) return;
     const nextZoom = clamp(nextValue, zoomCapability.min, zoomCapability.max);
     setZoomValue(nextZoom);
-    await ignoreScannerError(scannerRef.current.applyVideoConstraints({ advanced: [{ zoom: nextZoom } as MediaTrackConstraintSet] } as MediaTrackConstraints));
-  }, [zoomCapability]);
+    // Raw track path first: Android WebView honours top-level `zoom`/`focusMode`
+    // far more reliably than the `advanced` wrapper form used by html5-qrcode.
+    const track = getLiveTrack();
+    if (track) {
+      try {
+        await track.applyConstraints({
+          advanced: [{
+            zoom: nextZoom,
+            focusMode: 'continuous',
+          } as unknown as MediaTrackConstraintSet] } as MediaTrackConstraints);
+        return;
+      } catch {
+        // Fall through to html5-qrcode path below.
+      }
+    }
+    await ignoreScannerError(scannerRef.current.applyVideoConstraints({
+      advanced: [{
+        zoom: nextZoom,
+        focusMode: 'continuous',
+      } as unknown as MediaTrackConstraintSet] } as MediaTrackConstraints));
+  }, [zoomCapability, getLiveTrack]);
 
   // Continuous-scan auto zoom: ramp up while nothing decodes, reset once it does.
   useEffect(() => {
@@ -436,6 +469,19 @@ export function QRScanner({ onClose, onScan }: QRScannerProps) {
       if (autoZoomRef.current) window.clearTimeout(autoZoomRef.current);
     };
   }, []);
+
+  // Auto-focus: keep the back camera in continuous autofocus. Android's
+  // camera HAL often reverts to single-shot focus when the user stops panning,
+  // which makes small QRs unfocusable. Enforce it on every zoom value change
+  // so the lens keeps re-locking after the hardware settles.
+  useEffect(() => {
+    if (!zoomValue) return;
+    const track = getLiveTrack();
+    if (!track) return;
+    const focusMode = (track.getCapabilities() as { focusMode?: string[] }).focusMode;
+    if (!focusMode?.includes('continuous')) return;
+    void track.applyConstraints({ advanced: [{ focusMode: 'continuous' } as unknown as MediaTrackConstraintSet] } as MediaTrackConstraints);
+  }, [zoomValue, getLiveTrack]);
 
   const scanFromPhoto = useCallback(async () => {
     if (isPhotoScanning || isClosingRef.current) return;

@@ -89,6 +89,20 @@ export function EvidenceCameraView({ label, deviceName, popName, onCancel, onCap
 
         streamRef.current = activeStream;
         const videoTrack = activeStream.getVideoTracks()[0];
+        // Keep the lens in continuous autofocus + pre-zoom to 2x so small
+        // asset labels / QRs are legible without user action.
+        if (videoTrack) {
+          try {
+            await videoTrack.applyConstraints({
+              advanced: [
+                { focusMode: 'continuous' } as unknown as MediaTrackConstraintSet,
+                { zoom: 2 } as unknown as MediaTrackConstraintSet,
+              ],
+            } as MediaTrackConstraints);
+          } catch {
+            // HAL may not expose continuous focus or zoom; degrade gracefully.
+          }
+        }
         setTorchSupported(videoTrack ? Boolean((videoTrack.getCapabilities() as MediaTrackCapabilities & { torch?: boolean }).torch) : false);
         if (videoRef.current) {
           videoRef.current.srcObject = activeStream;
