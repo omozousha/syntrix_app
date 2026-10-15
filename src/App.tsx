@@ -1,0 +1,1577 @@
+/**
+ * @license
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+import React, { lazy, Suspense, useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { ApiError, api, type DeviceItem, type PopItem, type RegionItem, type SyntrixUser, type UserNotificationItem, type ValidatorValidationHistoryItem } from './services/api';
+import { App as CapacitorApp } from '@capacitor/app';
+import { Preferences } from '@capacitor/preferences';
+import { AlertTriangle } from 'lucide-react';
+import { motion, AnimatePresence } from 'motion/react';
+import { AssetBrowserView } from './components/asset-browser-view';
+import { AppBottomNav } from './components/app-bottom-nav';
+import { AppLoader } from './components/app-loader';
+import { AppTopBar } from './components/app-top-bar';
+import { AboutView } from './components/about-view';
+import { DashboardHomeView } from './components/dashboard-home-view';
+import { LoginPage } from './components/login-page';
+import { OnboardingView } from './components/onboarding-view';
+import { ProfileView } from './components/profile-view';
+import { RegionMismatchScreen } from './components/region-mismatch-screen';
+import { SettingsView } from './components/settings-view';
+import { ValidationHistoryView } from './components/validation-history-view';
+import type { AppNotification } from './components/notification-panel';
+import { ActivityDialog } from './components/ui/activity-dialog';
+import { AppToast, type AppToastTone } from './components/ui/app-toast';
+import { type AppLocale, isAppLocale, LocaleProvider, translate } from './lib/locale';
+import { scrollToScreenTop } from './lib/scroll';
+import { ensureDndBypassNotificationChannel } from './lib/notification-policy';
+import { setupPushNotifications, unregisterPushNotifications } from './lib/push-notification-client';
+import { isValidationQueueStatus } from './lib/validation-priority';
+import { Network as CapNetwork } from '@capacitor/network';
+import { countOfflineValidationItems, flushOfflineValidationQueue } from './lib/offline-storage';
+import {
+  APP_STATE_KEYS,
+  SESSION_KEYS,
+  extractDeviceLookupValues,
+  getDeviceName,
+  getPopLocation,
+  getPopName,
+  getUserRegionId,
+  getUserRegionName,
+  getUserRole,
+  getValidationStatus,
+} from './lib/validator-app';
+
+const SESSION_IDLE_TIMEOUT_MS = 7 * 24 * 60 * 60 * 1000;
+const TOKEN_REFRESH_SKEW_MS = 60 * 1000;
+export type ThemeMode = 'system' | 'light' | 'dark';
+const OdpDetailView = lazy(() => import('./components/odp-detail-view').then((module) => ({ default: module.OdpDetailView })));
+const QRScanner = lazy(() => import('./components/qr-scanner').then((module) => ({ default: module.QRScanner })));
+const ValidationForm = lazy(() => import('./components/validation-form').then((module) => ({ default: module.ValidationForm })));
+
+function extractQrDeepLinkResult(url?: string | null) {
+  const raw = String(url || '').trim();
+  if (!raw) return '';
+  try {
+    const parsed = new URL(raw);
+    if (parsed.protocol === 'io.syntrixone.app:' && parsed.hostname === 'field' && parsed.pathname.startsWith('/odp/')) {
+      return decodeURIComponent(parsed.pathname.replace(/^\/odp\//, '').split('/')[0] || '');
+    }
+    if ((parsed.protocol === 'http:' || parsed.protocol === 'https:') && parsed.pathname.includes('/field/odp/')) {
+      return decodeURIComponent(parsed.pathname.split('/field/odp/')[1]?.split('/')[0] || '');
+    }
+  } catch {
+    return '';
+  }
+  return '';
+}
+
+function getDeviceTypeKey(device: DeviceItem) {
+  return String(device.device_type_key || device.asset_group || 'DEVICE').toUpperCase();
+}
+
+function formatLastSync(value?: number) {
+  if (!value) return 'Not synced yet';
+  return new Intl.DateTimeFormat('id-ID', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  }).format(new Date(value));
+}
+
+function formatScanResultPreview(value: string) {
+  const trimmed = value.trim();
+  if (!trimmed) return '-';
+
+  try {
+    const url = new URL(trimmed);
+    const lastPath = url.pathname.split('/').filter(Boolean).pop();
+    return lastPath || url.hostname;
+  } catch {
+    return trimmed.length > 42 ? `${trimmed.slice(0, 39)}...` : trimmed;
+  }
+}
+
+function formatNotificationTime(value?: string | null) {
+  if (!value) return '-';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '-';
+  return new Intl.DateTimeFormat('id-ID', {
+    day: '2-digit',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  }).format(date);
+}
+
+function toNotificationTone(item: UserNotificationItem): AppNotification['type'] {
+  const key = `${item.notification_type || ''} ${item.title || ''} ${item.body || ''}`.toLowerCase();
+  if (key.includes('reject') || key.includes('tolak') || key.includes('gagal')) return 'critical';
+  if (key.includes('pending') || key.includes('review') || key.includes('baru') || key.includes('task')) return 'warning';
+  return 'optimal';
+}
+
+const pageTransition = { duration: 0.18, ease: 'easeOut' } as const;
+const slidePageIn = { opacity: 1, x: 0, y: 0 } as const;
+
+function isThemeMode(value: string | null): value is ThemeMode {
+  return value === 'system' || value === 'light' || value === 'dark';
+}
+
+function getSystemPrefersDark() {
+  if (typeof window === 'undefined') return false;
+  return window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false;
+}
+
+const FiberValidationApp = () => {
+  const [accessToken, setAccessToken] = useState<string | null>(null);
+  const [currentUser, setCurrentUser] = useState<SyntrixUser | null>(null);
+  const [isBootstrapping, setIsBootstrapping] = useState(true);
+  const [isOnboardingComplete, setIsOnboardingComplete] = useState(false);
+  const [authError, setAuthError] = useState('');
+  const [activeTab, setActiveTab] = useState('home');
+  const [locale, setLocale] = useState<AppLocale>('en');
+  const [themeMode, setThemeMode] = useState<ThemeMode>('system');
+  const [isDarkTheme, setIsDarkTheme] = useState(false);
+  const [isProfileOpen, setIsProfileOpen] = useState(false);
+  const [isNotificationOpen, setIsNotificationOpen] = useState(false);
+  const [isScannerOpen, setIsScannerOpen] = useState(false);
+  const [scannedResult, setScannedResult] = useState<string | null>(null);
+  const [pendingQrDeepLink, setPendingQrDeepLink] = useState('');
+  const [toast, setToast] = useState<{ open: boolean; tone: AppToastTone; title: string; description?: string }>({
+    open: false,
+    tone: 'info',
+    title: '',
+  });
+  const [scanDialog, setScanDialog] = useState<{ open: boolean; title: string; description?: string }>({
+    open: false,
+    title: '',
+  });
+  const [scanLoading, setScanLoading] = useState(false);
+  const [detailLoading, setDetailLoading] = useState(false);
+  const [validationBackConfirmOpen, setValidationBackConfirmOpen] = useState(false);
+  const [currentView, setCurrentView] = useState<'main' | 'detail' | 'validation' | 'region-mismatch'>('main');
+  const [assetSearch, setAssetSearch] = useState('');
+  const [selectedPop, setSelectedPop] = useState<PopItem | null>(null);
+  const [selectedDevice, setSelectedDevice] = useState<DeviceItem | null>(null);
+  const [regionMismatchDevice, setRegionMismatchDevice] = useState<DeviceItem | null>(null);
+  const [selectedAssetDeviceType, setSelectedAssetDeviceType] = useState<string | null>(null);
+  const [deviceStatusFilter, setDeviceStatusFilter] = useState<'all' | 'queue' | 'unvalidated' | 'pending' | 'valid' | 'rejected'>('all');
+  const [pops, setPops] = useState<PopItem[]>([]);
+  const [odpDevices, setOdpDevices] = useState<DeviceItem[]>([]);
+  const [devices, setDevices] = useState<DeviceItem[]>([]);
+  const [isDataLoading, setIsDataLoading] = useState(false);
+  const [dataError, setDataError] = useState('');
+  const [offlineQueueCount, setOfflineQueueCount] = useState(0);
+  const [isOfflineMode, setIsOfflineMode] = useState(false);
+  const lastBackPressRef = useRef(0);
+  const appIsActiveRef = useRef(true);
+  const lastActivityPersistedRef = useRef(0);
+  const scanLookupInFlightRef = useRef(false);
+
+  // --- Capacitor Integration ---
+  const touchSessionActivity = useCallback(async (options?: { force?: boolean }) => {
+    const now = Date.now();
+    if (!options?.force && now - lastActivityPersistedRef.current < 30_000) return;
+    lastActivityPersistedRef.current = now;
+    await Preferences.set({ key: SESSION_KEYS.lastActivityAt, value: String(now) });
+  }, []);
+
+  const showToast = useCallback((tone: AppToastTone, title: string, description?: string) => {
+    setToast({ open: true, tone, title, description });
+  }, []);
+
+  const closeToast = useCallback(() => {
+    setToast((prev) => ({ ...prev, open: false }));
+  }, []);
+
+  const showScanDialog = useCallback((title: string, description?: string) => {
+    setScanDialog({ open: true, title, description });
+  }, []);
+
+  const closeScanDialog = useCallback(() => {
+    setScanDialog((prev) => ({ ...prev, open: false }));
+  }, []);
+
+  const updateThemeMode = useCallback(async (nextMode: ThemeMode) => {
+    setThemeMode(nextMode);
+    await Preferences.set({ key: APP_STATE_KEYS.themeMode, value: nextMode });
+  }, []);
+
+  const updateLocale = useCallback(async (nextLocale: AppLocale) => {
+    setLocale(nextLocale);
+    await Preferences.set({ key: APP_STATE_KEYS.locale, value: nextLocale });
+  }, []);
+
+  const persistSession = useCallback(async (session: { accessToken: string; refreshToken?: string; expiresIn?: number }) => {
+    await Promise.all([
+      Preferences.set({ key: SESSION_KEYS.accessToken, value: session.accessToken }),
+      Preferences.set({ key: SESSION_KEYS.refreshToken, value: session.refreshToken || '' }),
+      Preferences.set({
+        key: SESSION_KEYS.expiresAt,
+        value: String(Date.now() + (session.expiresIn || 3600) * 1000),
+      }),
+      touchSessionActivity({ force: true }),
+    ]);
+  }, [touchSessionActivity]);
+
+  const refreshStoredSession = useCallback(async (refreshToken: string) => {
+    const refreshed = await api.refreshSession(refreshToken);
+    const session = refreshed.data || {};
+    const nextToken = session.accessToken || session.access_token;
+    const nextRefreshToken = session.refreshToken || session.refresh_token || refreshToken;
+    const expiresIn = session.accessTokenExpiresIn || session.expires_in || 3600;
+    if (!nextToken) {
+      throw new Error('Refresh token tidak mengembalikan access token.');
+    }
+    await persistSession({ accessToken: nextToken, refreshToken: nextRefreshToken, expiresIn });
+    return nextToken;
+  }, [persistSession]);
+
+  useEffect(() => {
+    void ensureDndBypassNotificationChannel('syntrix_high_priority').catch(() => undefined);
+  }, []);
+
+  useEffect(() => {
+    let networkHandler: any;
+
+    const checkOfflineStatus = async () => {
+      const status = await CapNetwork.getStatus();
+      setIsOfflineMode(!status.connected);
+      const count = await countOfflineValidationItems();
+      setOfflineQueueCount(count);
+
+      if (status.connected && count > 0 && accessToken) {
+        showToast('info', 'Auto-Sync Aktif', `Mengirim ${count} validasi offline ke server...`);
+        const { success, failed } = await flushOfflineValidationQueue(accessToken);
+        const remaining = await countOfflineValidationItems();
+        setOfflineQueueCount(remaining);
+        if (success > 0) {
+          showToast('success', 'Auto-Sync Berhasil', `${success} validasi offline berhasil terkirim.`);
+          void validatorScopeQuery.refetch();
+          void validationHistoryQuery.refetch();
+        }
+        if (failed > 0) {
+          showToast('warning', 'Auto-Sync Parsial', `${failed} validasi akan dicoba ulang saat koneksi stabil.`);
+        }
+      }
+    };
+
+    void checkOfflineStatus();
+
+    CapNetwork.addListener('networkStatusChange', (status) => {
+      setIsOfflineMode(!status.connected);
+      void checkOfflineStatus();
+    }).then((h) => {
+      networkHandler = h;
+    });
+
+    return () => {
+      if (networkHandler) networkHandler.remove();
+    };
+  }, [accessToken, showToast]);
+
+  useEffect(() => {
+    let isDisposed = false;
+    let removeUrlListener: (() => void) | undefined;
+
+    const handleAppUrl = (url?: string | null) => {
+      const qrResult = extractQrDeepLinkResult(url);
+      if (qrResult) {
+        setAuthError('');
+        setIsProfileOpen(false);
+        setIsNotificationOpen(false);
+        setIsScannerOpen(false);
+        setActiveTab('home');
+        setPendingQrDeepLink(qrResult);
+        return;
+      }
+
+      if (!String(url || '').startsWith('io.syntrixone.app://login')) return;
+      setAuthError('');
+      setIsProfileOpen(false);
+      setIsNotificationOpen(false);
+      setIsScannerOpen(false);
+      setCurrentView('main');
+      setActiveTab('home');
+    };
+
+    CapacitorApp.getLaunchUrl().then((launchUrl) => {
+      if (!isDisposed) handleAppUrl(launchUrl?.url);
+    }).catch(() => undefined);
+
+    CapacitorApp.addListener('appUrlOpen', ({ url }) => {
+      handleAppUrl(url);
+    }).then((listener) => {
+      if (isDisposed) {
+        listener.remove();
+        return;
+      }
+      removeUrlListener = () => listener.remove();
+    });
+
+    return () => {
+      isDisposed = true;
+      removeUrlListener?.();
+    };
+  }, []);
+
+  useEffect(() => {
+    const loadState = async () => {
+      const { value: savedOnboarding } = await Preferences.get({ key: APP_STATE_KEYS.onboardingComplete });
+      const { value: savedLocale } = await Preferences.get({ key: APP_STATE_KEYS.locale });
+      const { value: savedThemeMode } = await Preferences.get({ key: APP_STATE_KEYS.themeMode });
+      const { value: savedToken } = await Preferences.get({ key: SESSION_KEYS.accessToken });
+      const { value: savedRefreshToken } = await Preferences.get({ key: SESSION_KEYS.refreshToken });
+      const { value: savedExpiresAt } = await Preferences.get({ key: SESSION_KEYS.expiresAt });
+      const { value: savedLastActivityAt } = await Preferences.get({ key: SESSION_KEYS.lastActivityAt });
+      setIsOnboardingComplete(savedOnboarding === 'true');
+      if (isAppLocale(savedLocale)) {
+        setLocale(savedLocale);
+      }
+      if (isThemeMode(savedThemeMode)) {
+        setThemeMode(savedThemeMode);
+      }
+      await Preferences.remove({ key: APP_STATE_KEYS.activeTab });
+      setActiveTab('home');
+      setCurrentView('main');
+      if (!savedToken) {
+        setIsBootstrapping(false);
+        return;
+      }
+
+      try {
+        const lastActivityAt = Number(savedLastActivityAt || 0);
+        if (lastActivityAt && Date.now() - lastActivityAt > SESSION_IDLE_TIMEOUT_MS) {
+          await clearSession();
+          setAuthError(translate(locale, 'session.expiredIdle'));
+          return;
+        }
+
+        let activeToken = savedToken;
+        const expiresAt = Number(savedExpiresAt || 0);
+        if (expiresAt && expiresAt - Date.now() <= TOKEN_REFRESH_SKEW_MS) {
+          if (!savedRefreshToken) {
+            await clearSession();
+            setAuthError(translate(locale, 'session.expired'));
+            return;
+          }
+          activeToken = await refreshStoredSession(savedRefreshToken);
+        }
+
+        let me;
+        try {
+          me = await api.getMe(activeToken);
+        } catch (error) {
+          if (error instanceof ApiError && error.status === 401 && savedRefreshToken) {
+            activeToken = await refreshStoredSession(savedRefreshToken);
+            me = await api.getMe(activeToken);
+          } else {
+            throw error;
+          }
+        }
+        if (getUserRole(me.data) !== 'user_region') {
+          await clearSession();
+          setAuthError(translate(locale, 'session.roleOnly'));
+          return;
+        }
+        await touchSessionActivity({ force: true });
+        setAccessToken(activeToken);
+        setCurrentUser(me.data);
+      } catch (error) {
+        console.error('Session restore failed:', error);
+        await clearSession();
+        if (error instanceof ApiError && error.status === 401) {
+          setAuthError(translate(locale, 'session.expired'));
+        } else {
+          setAuthError(translate(locale, 'session.restoreFailed'));
+        }
+      } finally {
+        setIsBootstrapping(false);
+      }
+    };
+    loadState();
+  }, [locale, refreshStoredSession, touchSessionActivity]);
+
+  useEffect(() => {
+    const mediaQuery = window.matchMedia?.('(prefers-color-scheme: dark)');
+
+    const applyTheme = () => {
+      const nextIsDark = themeMode === 'dark' || (themeMode === 'system' && getSystemPrefersDark());
+      setIsDarkTheme(nextIsDark);
+      document.documentElement.dataset.appTheme = nextIsDark ? 'dark' : 'light';
+      document.documentElement.style.colorScheme = nextIsDark ? 'dark' : 'light';
+    };
+
+    applyTheme();
+    if (themeMode !== 'system' || !mediaQuery) return undefined;
+
+    mediaQuery.addEventListener('change', applyTheme);
+    return () => mediaQuery.removeEventListener('change', applyTheme);
+  }, [themeMode]);
+
+  const ensureMobileSession = useCallback(async (options?: { touchActivity?: boolean }) => {
+    if (!accessToken) return;
+
+    const [{ value: savedRefreshToken }, { value: savedExpiresAt }, { value: savedLastActivityAt }] = await Promise.all([
+      Preferences.get({ key: SESSION_KEYS.refreshToken }),
+      Preferences.get({ key: SESSION_KEYS.expiresAt }),
+      Preferences.get({ key: SESSION_KEYS.lastActivityAt }),
+    ]);
+
+    const lastActivityAt = Number(savedLastActivityAt || 0);
+    if (lastActivityAt && Date.now() - lastActivityAt > SESSION_IDLE_TIMEOUT_MS) {
+      await clearSession();
+      setAccessToken(null);
+      setCurrentUser(null);
+      setPops([]);
+      setOdpDevices([]);
+      setSelectedPop(null);
+      setSelectedDevice(null);
+      setRegionMismatchDevice(null);
+      setCurrentView('main');
+      setAuthError(translate(locale, 'session.expiredIdle'));
+      showToast('warning', translate(locale, 'session.expired'), translate(locale, 'session.expiredToast'));
+      return;
+    }
+
+    const expiresAt = Number(savedExpiresAt || 0);
+    if (expiresAt && expiresAt - Date.now() <= TOKEN_REFRESH_SKEW_MS && savedRefreshToken) {
+      try {
+        const nextToken = await refreshStoredSession(savedRefreshToken);
+        setAccessToken(nextToken);
+      } catch (error) {
+        console.warn('Session refresh failed:', error);
+        await handleSessionExpired();
+        return;
+      }
+    }
+
+    if (options?.touchActivity) {
+      await touchSessionActivity({ force: true });
+    }
+  }, [accessToken, locale, refreshStoredSession, showToast, touchSessionActivity]);
+
+  useEffect(() => {
+    if (!accessToken) return;
+    const intervalId = window.setInterval(() => {
+      if (appIsActiveRef.current) void ensureMobileSession();
+    }, 60_000);
+
+    let isDisposed = false;
+    let removeAppStateListener: (() => void) | undefined;
+
+    CapacitorApp.addListener('appStateChange', ({ isActive }) => {
+      appIsActiveRef.current = isActive;
+      if (isActive) void ensureMobileSession({ touchActivity: true });
+    }).then((listener) => {
+      if (isDisposed) {
+        listener.remove();
+        return;
+      }
+      removeAppStateListener = () => listener.remove();
+    });
+
+    return () => {
+      isDisposed = true;
+      window.clearInterval(intervalId);
+      removeAppStateListener?.();
+    };
+  }, [accessToken, ensureMobileSession]);
+
+  useEffect(() => {
+    if (!accessToken) return;
+    const markActivity = () => {
+      void touchSessionActivity();
+    };
+
+    window.addEventListener('pointerdown', markActivity, { passive: true });
+    window.addEventListener('keydown', markActivity);
+
+    return () => {
+      window.removeEventListener('pointerdown', markActivity);
+      window.removeEventListener('keydown', markActivity);
+    };
+  }, [accessToken, touchSessionActivity]);
+
+  const currentRegionId = currentUser ? getUserRegionId(currentUser) : null;
+  const currentUserRole = currentUser ? getUserRole(currentUser) : '';
+  const isValidatorAccount = currentUserRole === 'user_region';
+  const validatorScopeQuery = useQuery({
+    queryKey: ['validator-scope', accessToken, currentRegionId],
+    enabled: Boolean(accessToken && currentUser),
+    queryFn: async () => {
+      const [popList, odpList, regionList] = await Promise.all([
+        api.listPops(accessToken!, { region_id: currentRegionId }),
+        api.listOdpDevices(accessToken!, { region_id: currentRegionId, limit: 150 }),
+        api.listRegions(accessToken!),
+      ]);
+      const deviceList = await api
+        .listDevices(accessToken!, { region_id: currentRegionId, limit: 500 })
+        .catch((error) => {
+          console.warn('Fallback to ODP list for asset devices:', error);
+          return { rows: odpList.rows };
+        });
+
+      return {
+        pops: popList.rows,
+        odpDevices: odpList.rows,
+        devices: deviceList.rows,
+        regions: regionList.rows,
+      };
+    },
+  });
+  const progressRange = useMemo(() => {
+    const today = new Date();
+    return {
+      month: today.getMonth() + 1,
+      year: today.getFullYear(),
+    };
+  }, []);
+  const regionalProgressQuery = useQuery({
+    queryKey: ['regional-validation-progress', accessToken, progressRange.month, progressRange.year],
+    enabled: Boolean(accessToken && currentUser),
+    queryFn: async () => api.getValidationProgress(accessToken!, progressRange),
+    staleTime: 5 * 60 * 1000,
+  });
+  const notificationInboxQuery = useQuery({
+    queryKey: ['notification-inbox', accessToken, currentUser?.id],
+    enabled: Boolean(accessToken && currentUser),
+    queryFn: async () => api.listNotifications(accessToken!, 10),
+    staleTime: 30 * 1000,
+  });
+  const validationHistoryQuery = useQuery({
+    queryKey: ['my-validation-history', accessToken, currentUser?.id],
+    enabled: Boolean(accessToken && currentUser),
+    queryFn: async () => api.listMyValidationHistory(accessToken!, { page: 1, limit: 50 }),
+    staleTime: 60 * 1000,
+  });
+
+  const regionDisplayName = useMemo(() => {
+    const regions = (validatorScopeQuery.data?.regions || []) as RegionItem[];
+    return getUserRegionName(currentUser, regions);
+  }, [currentUser, validatorScopeQuery.data?.regions]);
+  const getRegionLabelById = useCallback((regionId?: string | null) => {
+    if (!regionId) return null;
+    const regions = (validatorScopeQuery.data?.regions || []) as RegionItem[];
+    const matchedRegion = regions.find((region) => region.id === regionId);
+    return matchedRegion?.region_name || matchedRegion?.name || matchedRegion?.region_code || null;
+  }, [validatorScopeQuery.data?.regions]);
+  const lastScopeSyncLabel = useMemo(() => formatLastSync(validatorScopeQuery.dataUpdatedAt), [validatorScopeQuery.dataUpdatedAt]);
+  const validatorHistoryPayload = validationHistoryQuery.data?.data || null;
+  const validatorHistory = useMemo<ValidatorValidationHistoryItem[]>(
+    () => validatorHistoryPayload?.items || [],
+    [validatorHistoryPayload?.items]
+  );
+
+  useEffect(() => {
+    setIsDataLoading(validatorScopeQuery.isFetching);
+  }, [validatorScopeQuery.isFetching]);
+
+  useEffect(() => {
+    if (!validatorScopeQuery.data) return;
+    setDataError('');
+    setPops(validatorScopeQuery.data.pops);
+    setOdpDevices(validatorScopeQuery.data.odpDevices);
+    setDevices(validatorScopeQuery.data.devices);
+  }, [validatorScopeQuery.data]);
+
+  useEffect(() => {
+    if (!validatorScopeQuery.error) return;
+    console.error('Failed to load validator data:', validatorScopeQuery.error);
+    if (validatorScopeQuery.error instanceof ApiError && validatorScopeQuery.error.status === 401) {
+      void handleSessionExpired();
+      return;
+    }
+    setDataError((validatorScopeQuery.error as Error).message || 'Failed to load validator data.');
+  }, [validatorScopeQuery.error]);
+
+  useEffect(() => {
+    if (!validationHistoryQuery.error) return;
+    console.error('Failed to load validation history:', validationHistoryQuery.error);
+    if (validationHistoryQuery.error instanceof ApiError && validationHistoryQuery.error.status === 401) {
+      void handleSessionExpired();
+    }
+  }, [validationHistoryQuery.error]);
+
+  const handleLogout = async () => {
+    await unregisterPushNotifications(accessToken);
+    if (accessToken) {
+      api.logout(accessToken).catch((error) => console.warn('Logout API failed:', error));
+    }
+    await clearSession();
+    setAccessToken(null);
+    setCurrentUser(null);
+    setPops([]);
+    setOdpDevices([]);
+    setSelectedPop(null);
+    setSelectedDevice(null);
+    setRegionMismatchDevice(null);
+    setDetailLoading(false);
+    showToast('success', translate(locale, 'session.logoutSuccess'), translate(locale, 'session.logoutSuccessDescription'));
+  };
+
+  const assetSearchKey = assetSearch.trim().toLowerCase();
+
+  const filteredPops = useMemo(
+    () => pops.filter((pop) =>
+      getPopName(pop).toLowerCase().includes(assetSearchKey) ||
+      getPopLocation(pop).toLowerCase().includes(assetSearchKey)
+    ),
+    [assetSearchKey, pops]
+  );
+
+  const selectedPopDevices = useMemo(
+    () => {
+      if (!selectedPop) return [];
+      const merged = new Map<string, DeviceItem>();
+      [...devices, ...odpDevices].forEach((device) => {
+        if (device.pop_id === selectedPop.id) merged.set(device.id, device);
+      });
+      return Array.from(merged.values());
+    },
+    [devices, odpDevices, selectedPop]
+  );
+  const scopedDevices = useMemo(() => {
+    const merged = new Map<string, DeviceItem>();
+    [...devices, ...odpDevices].forEach((device) => {
+      merged.set(device.id, device);
+    });
+    return Array.from(merged.values());
+  }, [devices, odpDevices]);
+  const validatedDevices = useMemo(() => odpDevices.filter((device) => getValidationStatus(device) === 'valid'), [odpDevices]);
+  const scopedValidatedDevices = useMemo(() => scopedDevices.filter((device) => getValidationStatus(device) === 'valid'), [scopedDevices]);
+  const scopedActionNeededDevices = useMemo(
+    () => scopedDevices.filter((device) => {
+      const latestHistory = validatorHistory.find((item) => item.entity_id === device.id);
+      if (latestHistory && latestHistory.current_status !== 'rejected_by_adminregion') return false;
+      const status = getValidationStatus(device);
+      return !status || status === 'unvalidated' || status.includes('reject') || ['draft', 'pending', 'pending_async'].includes(status);
+    }),
+    [scopedDevices, validatorHistory]
+  );
+  const filteredSelectedPopDevices = useMemo(() => selectedPopDevices.filter((device) => {
+    const status = getValidationStatus(device);
+    const deviceType = getDeviceTypeKey(device);
+    const matchesSearch = !assetSearchKey || [device.id, device.device_id, device.device_code, device.device_name, device.inventory_id, device.serial_number]
+      .filter(Boolean)
+      .some((value) => String(value).toLowerCase().includes(assetSearchKey));
+    const matchesType = !selectedAssetDeviceType || deviceType === selectedAssetDeviceType;
+    const matchesStatus =
+      deviceStatusFilter === 'all' ||
+      (deviceStatusFilter === 'queue' && (!status || status === 'unvalidated' || status.includes('reject') || ['draft', 'pending', 'pending_async'].includes(status))) ||
+      (deviceStatusFilter === 'unvalidated' && (!status || status === 'unvalidated')) ||
+      (deviceStatusFilter === 'pending' && ['draft', 'pending', 'pending_async'].includes(status)) ||
+      (deviceStatusFilter === 'valid' && status === 'valid') ||
+      (deviceStatusFilter === 'rejected' && (status.includes('reject') || status === 'invalid'));
+    return matchesSearch && matchesType && matchesStatus;
+  }), [assetSearchKey, deviceStatusFilter, selectedAssetDeviceType, selectedPopDevices]);
+  const priorityQueueCount = useMemo(
+    () => odpDevices.filter((device) => isValidationQueueStatus(getValidationStatus(device))).length,
+    [odpDevices]
+  );
+  const odpCountByPopId = useMemo(() => {
+    const counts = new Map<string, number>();
+    odpDevices.forEach((device) => {
+      if (device.pop_id) {
+        counts.set(device.pop_id, (counts.get(device.pop_id) || 0) + 1);
+      }
+    });
+    return counts;
+  }, [odpDevices]);
+  const deviceCountByPopId = useMemo(() => {
+    const grouped = new Map<string, Set<string>>();
+    [...devices, ...odpDevices].forEach((device) => {
+      if (device.pop_id) {
+        if (!grouped.has(device.pop_id)) grouped.set(device.pop_id, new Set());
+        grouped.get(device.pop_id)?.add(device.id);
+      }
+    });
+    const counts = new Map<string, number>();
+    grouped.forEach((ids, popId) => counts.set(popId, ids.size));
+    return counts;
+  }, [devices, odpDevices]);
+  const selectedPopDeviceTypeSummaries = useMemo(() => {
+    const grouped = new Map<string, DeviceItem[]>();
+    selectedPopDevices.forEach((device) => {
+      const key = getDeviceTypeKey(device);
+      grouped.set(key, [...(grouped.get(key) || []), device]);
+    });
+
+    return Array.from(grouped.entries())
+      .map(([type, rows]) => ({
+        type,
+        count: rows.length,
+        lastUpdate: rows
+          .map((device) => device.updated_at || device.created_at)
+          .filter(Boolean)
+          .sort((a, b) => new Date(String(b)).getTime() - new Date(String(a)).getTime())[0] || null,
+        readyCount: rows.filter((device) => getValidationStatus(device) === 'valid' || String(device.status || '').toLowerCase() === 'active').length,
+      }))
+      .filter((summary) => !assetSearchKey || summary.type.toLowerCase().includes(assetSearchKey))
+      .sort((a, b) => a.type.localeCompare(b.type));
+  }, [assetSearchKey, selectedPopDevices]);
+
+  async function clearSession() {
+    await Promise.all([
+      Preferences.remove({ key: SESSION_KEYS.accessToken }),
+      Preferences.remove({ key: SESSION_KEYS.refreshToken }),
+      Preferences.remove({ key: SESSION_KEYS.expiresAt }),
+      Preferences.remove({ key: SESSION_KEYS.lastActivityAt }),
+    ]);
+  }
+
+  async function handleSessionExpired() {
+    await unregisterPushNotifications(accessToken);
+    await clearSession();
+    setAccessToken(null);
+    setCurrentUser(null);
+    setPops([]);
+    setOdpDevices([]);
+    setDevices([]);
+    setSelectedPop(null);
+    setSelectedAssetDeviceType(null);
+    setSelectedDevice(null);
+    setRegionMismatchDevice(null);
+    setDetailLoading(false);
+    setCurrentView('main');
+    setAuthError(translate(locale, 'session.expired'));
+  }
+
+  async function handleAuthenticated(token: string, user: SyntrixUser) {
+    setAuthError('');
+    await touchSessionActivity();
+    setAccessToken(token);
+    setCurrentUser(user);
+    setActiveTab('home');
+    showToast('success', translate(locale, 'toast.loginSuccess'), translate(locale, 'toast.loginSuccessDescription'));
+  }
+
+  async function openDeviceDetail(device: DeviceItem) {
+    setSelectedDevice(device);
+    setScannedResult(null);
+    setCurrentView('detail');
+    setDetailLoading(Boolean(accessToken));
+    if (!accessToken) {
+      setDetailLoading(false);
+      return;
+    }
+
+    try {
+      const [response, popResponse] = await Promise.all([
+        api.getDevice(accessToken, device.id),
+        device.pop_id && !pops.some((item) => item.id === device.pop_id)
+          ? api.getPop(accessToken, device.pop_id).catch(() => null)
+          : Promise.resolve(null),
+      ]);
+      if (popResponse?.data) {
+        setPops((prev) => (prev.some((item) => item.id === popResponse.data.id) ? prev : [popResponse.data, ...prev]));
+        setSelectedPop(popResponse.data);
+      }
+      setSelectedDevice(response.data);
+      setOdpDevices((prev) => prev.some((item) => item.id === response.data.id)
+        ? prev.map((item) => (item.id === response.data.id ? response.data : item))
+        : [response.data, ...prev]);
+      setDevices((prev) => prev.some((item) => item.id === response.data.id)
+        ? prev.map((item) => (item.id === response.data.id ? response.data : item))
+        : [response.data, ...prev]);
+    } catch (error) {
+      console.error('Failed to load device detail:', error);
+      if (error instanceof ApiError && error.status === 401) {
+        await handleSessionExpired();
+      }
+    } finally {
+      setDetailLoading(false);
+    }
+  }
+
+  function isOutsideValidatorRegion(device: DeviceItem) {
+    return Boolean(currentRegionId && device.region_id && device.region_id !== currentRegionId);
+  }
+
+  function canValidateDevice(device: DeviceItem) {
+    return Boolean(isValidatorAccount && currentRegionId && device.region_id && device.region_id === currentRegionId);
+  }
+
+  function openRegionMismatch(device: DeviceItem) {
+    setScanLoading(false);
+    setDetailLoading(false);
+    setSelectedDevice(null);
+    setRegionMismatchDevice(device);
+    setScannedResult(null);
+    setCurrentView('region-mismatch');
+  }
+
+  function buildQrContextDevice(context: { id: string; region_id?: string | null; device_type_key?: string | null; device_name?: string | null }): DeviceItem {
+    return {
+      id: context.id,
+      region_id: context.region_id || null,
+      device_type_key: context.device_type_key || undefined,
+      device_name: context.device_name || undefined,
+    };
+  }
+
+  async function showQrContextDialog(deviceId: string, fallbackError?: unknown) {
+    try {
+      const response = await api.getPublicQrDeviceContext(deviceId);
+      const context = response.data;
+      const deviceRegionName =
+        context.region?.region_name ||
+        context.region?.region_code ||
+        getRegionLabelById(context.region_id) ||
+        translate(locale, 'regionMismatch.otherRegion');
+
+      if (context.region_id && currentRegionId && context.region_id !== currentRegionId) {
+        setScanLoading(false);
+        setRegionMismatchDevice(buildQrContextDevice(context));
+        showScanDialog(
+          translate(locale, 'regionMismatch.title'),
+          translate(locale, 'qr.otherRegionDescription', {
+            deviceRegion: deviceRegionName,
+            validatorRegion: regionDisplayName,
+          }),
+        );
+        return;
+      }
+
+      setScanLoading(false);
+      showScanDialog(translate(locale, 'qr.mismatch'), translate(locale, 'qr.notAccessibleDescription'));
+    } catch {
+      const status = fallbackError instanceof ApiError ? fallbackError.status : 0;
+      setScanLoading(false);
+      showScanDialog(
+        translate(locale, 'qr.mismatch'),
+        status === 404 || status === 410
+          ? translate(locale, 'qr.notFoundDescription')
+          : translate(locale, 'qr.notAccessibleDescription'),
+      );
+    }
+  }
+
+  const openNotificationTarget = useCallback(async (entityId?: string | null) => {
+    const cleanEntityId = String(entityId || '').trim();
+    if (!cleanEntityId || !accessToken) return;
+
+    try {
+      const response = await api.getDevice(accessToken, cleanEntityId);
+      if (isOutsideValidatorRegion(response.data)) {
+        openRegionMismatch(response.data);
+        return;
+      }
+      setSelectedDevice(response.data);
+      setScannedResult(null);
+      setCurrentView('detail');
+    } catch (error) {
+      console.warn('Failed to open notification target:', error);
+      showToast('error', 'Notifikasi tidak dapat dibuka', 'Target device belum tersedia atau akses tidak valid.');
+    }
+  }, [accessToken, currentRegionId, showToast]);
+
+  async function openValidationFromQr(device: DeviceItem) {
+    if (!isValidatorAccount) {
+      setScannedResult(null);
+      await openDeviceDetail(device);
+      return;
+    }
+
+    if (!currentRegionId) {
+      setSelectedDevice(null);
+      setScannedResult(null);
+      setCurrentView('main');
+      showScanDialog(translate(locale, 'qr.mismatch'), translate(locale, 'qr.mismatchDescription'));
+      return;
+    }
+
+    if (!accessToken) return;
+
+    try {
+      const [response, popResponse] = await Promise.all([
+        api.getDevice(accessToken, device.id),
+        device.pop_id && !pops.some((item) => item.id === device.pop_id)
+          ? api.getPop(accessToken, device.pop_id).catch(() => null)
+          : Promise.resolve(null),
+      ]);
+      if (popResponse?.data) {
+        setPops((prev) => (prev.some((item) => item.id === popResponse.data.id) ? prev : [popResponse.data, ...prev]));
+        setSelectedPop(popResponse.data);
+      }
+      if (!canValidateDevice(response.data)) {
+        openRegionMismatch(response.data);
+        return;
+      }
+      setSelectedDevice(response.data);
+      setScannedResult(getDeviceName(response.data));
+      setCurrentView('validation');
+      setOdpDevices((prev) => prev.some((item) => item.id === response.data.id)
+        ? prev.map((item) => (item.id === response.data.id ? response.data : item))
+        : [response.data, ...prev]);
+      setDevices((prev) => prev.some((item) => item.id === response.data.id)
+        ? prev.map((item) => (item.id === response.data.id ? response.data : item))
+        : [response.data, ...prev]);
+    } catch (error) {
+      console.error('Failed to load scanned device context:', error);
+      if (error instanceof ApiError && error.status === 401) {
+        await handleSessionExpired();
+        return;
+      }
+      showScanDialog(translate(locale, 'qr.mismatch'), translate(locale, 'qr.mismatchDescription'));
+    }
+  }
+
+  async function handleQrResult(result: string) {
+    if (scanLookupInFlightRef.current) return;
+    scanLookupInFlightRef.current = true;
+    const lookupValues = extractDeviceLookupValues(result);
+    const normalizedValues = lookupValues.map((value) => value.toLowerCase());
+    const matchesLookup = (device: DeviceItem) =>
+      [device.id, device.device_id, device.device_code, device.device_name, device.inventory_id, device.serial_number]
+        .filter(Boolean)
+        .some((value) => normalizedValues.includes(String(value).toLowerCase()))
+    setIsScannerOpen(false);
+    setScanLoading(true);
+
+    try {
+      if (accessToken) {
+        const idCandidate = lookupValues.find((value) => /^[0-9a-f-]{32,36}$/i.test(value));
+        if (idCandidate) {
+          try {
+            const response = await api.getDevice(accessToken, idCandidate);
+            setOdpDevices((prev) => (prev.some((item) => item.id === response.data.id) ? prev.map((item) => (item.id === response.data.id ? response.data : item)) : [response.data, ...prev]));
+            setScanLoading(false);
+            await openValidationFromQr(response.data);
+            return;
+          } catch (error) {
+            console.warn('QR device lookup failed:', error);
+            await showQrContextDialog(idCandidate, error);
+            return;
+          }
+        }
+      }
+
+      const matchedDevice = scopedDevices.find(matchesLookup);
+
+      if (matchedDevice) {
+        setScanLoading(false);
+        await openValidationFromQr(matchedDevice);
+        return;
+      }
+
+      if (isOfflineMode) {
+        const offlineStub = {
+          id: lookupValues.find((val) => /^[0-9a-f-]{32,36}$/i.test(val)) || `offline-${Date.now()}`,
+          device_name: result,
+          device_code: result,
+          device_id: result,
+          region_id: currentRegionId,
+          validation_status: 'unvalidated',
+          status: 'active',
+        };
+        setScanLoading(false);
+        await openValidationFromQr(offlineStub);
+        return;
+      }
+
+      if (accessToken) {
+        const searchCandidates = lookupValues
+          .map((value) => value.trim())
+          .filter((value) => value.length > 2 && value.length < 160 && !/^https?:\/\//i.test(value))
+          .slice(0, 5);
+
+        for (const candidate of searchCandidates) {
+          try {
+            const response = await api.listDevices(accessToken, {
+              region_id: currentRegionId,
+              search: candidate,
+              limit: 5,
+            });
+            const foundDevice = response.rows.find(matchesLookup);
+            if (foundDevice) {
+              setOdpDevices((prev) => (prev.some((item) => item.id === foundDevice.id) ? prev.map((item) => (item.id === foundDevice.id ? foundDevice : item)) : [foundDevice, ...prev]));
+              setDevices((prev) => (prev.some((item) => item.id === foundDevice.id) ? prev.map((item) => (item.id === foundDevice.id ? foundDevice : item)) : [foundDevice, ...prev]));
+              setScanLoading(false);
+              await openValidationFromQr(foundDevice);
+              return;
+            }
+          } catch (error) {
+            console.warn('QR device search failed:', error);
+          }
+
+          try {
+            const response = await api.listDevices(accessToken, {
+              search: candidate,
+              limit: 5,
+            });
+            const foundDevice = response.rows.find(matchesLookup);
+            if (foundDevice) {
+              setDevices((prev) => (prev.some((item) => item.id === foundDevice.id) ? prev.map((item) => (item.id === foundDevice.id ? foundDevice : item)) : [foundDevice, ...prev]));
+              setScanLoading(false);
+              await openValidationFromQr(foundDevice);
+              return;
+            }
+          } catch (error) {
+            console.warn('QR global device search failed:', error);
+          }
+        }
+      }
+
+      setScannedResult(null);
+      showScanDialog(translate(locale, 'qr.mismatch'), translate(locale, 'qr.notFoundDescription'));
+    } finally {
+      setScanLoading(false);
+      scanLookupInFlightRef.current = false;
+    }
+  }
+
+  useEffect(() => {
+    if (!pendingQrDeepLink || !accessToken || !currentUser) return;
+    const qrResult = pendingQrDeepLink;
+    setPendingQrDeepLink('');
+    void handleQrResult(qrResult);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pendingQrDeepLink, accessToken, currentUser]);
+
+  async function handleValidationSubmitted(device: DeviceItem) {
+    setScannedResult(null);
+    void validationHistoryQuery.refetch();
+    setCurrentView('detail');
+    await openDeviceDetail(device);
+  }
+
+  useEffect(() => {
+    if (!accessToken || !currentUser) return undefined;
+
+    let cleanup: (() => Promise<void>) | undefined;
+    let disposed = false;
+
+    setupPushNotifications(accessToken, {
+      onForeground: (notification) => {
+        showToast('info', notification.title || 'Syntrix-One', notification.body || 'Notification received.');
+        void validatorScopeQuery.refetch();
+        void validationHistoryQuery.refetch();
+        void notificationInboxQuery.refetch();
+      },
+      onAction: async (action) => {
+        const data = action.notification?.data || {};
+        const entityId = String(data.entity_id || '').trim();
+        await openNotificationTarget(entityId);
+      },
+      onRegistrationError: (error) => {
+        console.warn('Push notification setup failed:', error);
+      },
+    }).then((remove) => {
+      if (disposed) {
+        void remove();
+        return;
+      }
+      cleanup = remove;
+    });
+
+    return () => {
+      disposed = true;
+      if (cleanup) void cleanup();
+    };
+  }, [accessToken, currentUser, openNotificationTarget, showToast]);
+
+  const handleNavigationBack = useCallback(async () => {
+    if (isScannerOpen) {
+      setIsScannerOpen(false);
+      return;
+    }
+
+    if (isProfileOpen) {
+      setIsProfileOpen(false);
+      return;
+    }
+
+    if (isNotificationOpen) {
+      setIsNotificationOpen(false);
+      return;
+    }
+
+    if (currentView === 'validation') {
+      setValidationBackConfirmOpen(true);
+      return;
+    }
+
+    if (currentView === 'detail') {
+      setDetailLoading(false);
+      setCurrentView('main');
+      setScannedResult(null);
+      return;
+    }
+
+    if (currentView === 'region-mismatch') {
+      setRegionMismatchDevice(null);
+      setCurrentView('main');
+      setActiveTab('home');
+      return;
+    }
+
+    if (activeTab === 'assets' && selectedAssetDeviceType) {
+      setSelectedAssetDeviceType(null);
+      setDeviceStatusFilter('all');
+      setAssetSearch('');
+      return;
+    }
+
+    if (activeTab === 'assets' && selectedPop) {
+      setSelectedPop(null);
+      setDeviceStatusFilter('all');
+      setAssetSearch('');
+      return;
+    }
+
+    if (activeTab !== 'home') {
+      setActiveTab('home');
+      return;
+    }
+
+    const now = Date.now();
+    if (now - lastBackPressRef.current < 2000) {
+      await CapacitorApp.exitApp();
+      return;
+    }
+
+    lastBackPressRef.current = now;
+    showToast('info', translate(locale, 'toast.exitApp'), translate(locale, 'toast.exitAppDescription'));
+  }, [activeTab, currentView, isNotificationOpen, isProfileOpen, isScannerOpen, locale, selectedAssetDeviceType, selectedDevice, selectedPop, showToast]);
+
+  useEffect(() => {
+    let isDisposed = false;
+    let removeBackListener: (() => void) | undefined;
+
+    CapacitorApp.addListener('backButton', () => {
+      void handleNavigationBack();
+    }).then((listener) => {
+      if (isDisposed) {
+        listener.remove();
+        return;
+      }
+      removeBackListener = () => listener.remove();
+    });
+
+    return () => {
+      isDisposed = true;
+      removeBackListener?.();
+    };
+  }, [handleNavigationBack]);
+
+  useEffect(() => {
+    scrollToScreenTop();
+  }, [activeTab, currentView, regionMismatchDevice?.id, selectedAssetDeviceType, selectedDevice?.id, selectedPop?.id]);
+
+  useEffect(() => {
+    setIsProfileOpen(false);
+    setIsNotificationOpen(false);
+  }, [activeTab, currentView]);
+
+  useEffect(() => {
+    if (currentView !== 'validation') {
+      setValidationBackConfirmOpen(false);
+    }
+  }, [currentView]);
+
+  const inboxItems = notificationInboxQuery.data?.data?.items || [];
+  const notificationUnreadCount = notificationInboxQuery.data?.data?.unread_count || 0;
+  const notifications: AppNotification[] = inboxItems.map((item) => ({
+    id: item.id,
+    title: item.title,
+    desc: item.body,
+    time: formatNotificationTime(item.created_at),
+    type: toNotificationTone(item),
+    isRead: Boolean(item.read_at),
+  }));
+
+  async function handleMarkAllNotificationsRead() {
+    if (!accessToken || !notifications.length) return;
+    await api.markAllNotificationsRead(accessToken).catch((error) => {
+      console.warn('Failed to mark all notifications read:', error);
+    });
+    await notificationInboxQuery.refetch();
+  }
+
+  async function handleOpenNotification(notification: AppNotification) {
+    const item = inboxItems.find((entry) => entry.id === notification.id);
+    if (!item || !accessToken) return;
+    if (!item.read_at) {
+      await api.markNotificationRead(accessToken, item.id).catch((error) => {
+        console.warn('Failed to mark notification read:', error);
+      });
+      void notificationInboxQuery.refetch();
+    }
+    setIsNotificationOpen(false);
+    await openNotificationTarget(item.entity_id || (item.data?.entity_id as string | undefined));
+  }
+
+  return (
+    <div className={`min-h-[100dvh] w-full bg-background text-foreground font-sans selection:bg-rose-500/20 overflow-x-hidden relative ${isDarkTheme ? 'app-theme-dark' : 'app-theme-light'}`}>
+      
+      {/* 1. Technical Background Layers */}
+      <div className="fixed inset-0 pointer-events-none z-0">
+        <div className="absolute top-[-5%] left-[-10%] w-[360px] h-[360px] bg-rose-600/10 rounded-full blur-[52px]" />
+        <div className="absolute bottom-[10%] right-[-5%] w-[300px] h-[300px] bg-cyan-500/10 rounded-full blur-[48px]" />
+      </div>
+
+      <LocaleProvider locale={locale}>
+      <Suspense fallback={<AppLoader variant="screen" label={translate(locale, 'activity.loadingComponents')} description={translate(locale, 'activity.preparingComponents')} />}>
+      <AnimatePresence mode="wait">
+        {isBootstrapping ? (
+          <AppLoader variant="screen" label={translate(locale, 'activity.loadingSession')} description={translate(locale, 'activity.preparingAccess')} />
+        ) : !isOnboardingComplete ? (
+          <OnboardingView onComplete={() => setIsOnboardingComplete(true)} />
+        ) : !accessToken || !currentUser ? (
+          <LoginPage authError={authError} onLogin={handleAuthenticated} />
+        ) : (
+          <div className="app-shell mx-auto relative z-10 flex min-h-[100dvh] flex-col">
+            
+            <AnimatePresence mode="wait">
+              {currentView === 'validation' ? (
+                <ValidationForm 
+                  deviceName={scannedResult || (selectedDevice ? getDeviceName(selectedDevice) : "Unknown Device")} 
+                  accessToken={accessToken}
+                  device={selectedDevice}
+                  pop={selectedDevice ? pops.find((pop) => pop.id === selectedDevice.pop_id) || null : selectedPop}
+                  onClose={() => {
+                    setValidationBackConfirmOpen(false);
+                    setCurrentView(selectedDevice ? 'detail' : 'main');
+                    setScannedResult(null);
+                  }} 
+                  onSubmitted={(device) => {
+                    void handleValidationSubmitted(device);
+                  }}
+                />
+              ) : currentView === 'region-mismatch' && regionMismatchDevice ? (
+                <RegionMismatchScreen
+                  device={regionMismatchDevice}
+                  validatorRegionName={regionDisplayName}
+                  deviceRegionName={getRegionLabelById(regionMismatchDevice.region_id)}
+                  onBack={() => {
+                    setRegionMismatchDevice(null);
+                    setCurrentView('main');
+                    setActiveTab('home');
+                  }}
+                />
+              ) : currentView === 'detail' && selectedDevice ? (
+                detailLoading ? (
+                  <AppLoader
+                    variant="screen"
+                    label={translate(locale, 'asset.loading')}
+                    description={translate(locale, 'asset.loadingDescription')}
+                  />
+                ) : (
+                  <OdpDetailView
+                    accessToken={accessToken}
+                    device={selectedDevice}
+                    pop={pops.find((pop) => pop.id === selectedDevice.pop_id) || null}
+                    regionName={regionDisplayName}
+                    onBack={() => {
+                      setDetailLoading(false);
+                      setCurrentView('main');
+                      setScannedResult(null);
+                    }}
+                  />
+                )
+              ) : (
+            <>
+              {isOfflineMode || offlineQueueCount > 0 ? (
+                <motion.div
+                  initial={{ opacity: 0, y: -10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  className="px-3 pt-2 text-center"
+                >
+                  <div className="inline-flex items-center gap-2 rounded-full border border-amber-500/40 bg-amber-500/10 px-3 py-1 font-mono text-[9px] font-bold uppercase tracking-wider text-amber-500 shadow-sm glass-inset">
+                    <span className="h-1.5 w-1.5 rounded-full bg-amber-500 animate-pulse" />
+                    <span>
+                      {isOfflineMode ? 'Modus Offline Lapangan' : 'Antrean Validasi Offline'}
+                      {offlineQueueCount > 0 ? ` (${offlineQueueCount} Tersimpan)` : ''}
+                    </span>
+                  </div>
+                </motion.div>
+              ) : null}
+
+              <AppTopBar
+                accessToken={accessToken}
+                currentUser={currentUser}
+                regionDisplayName={regionDisplayName}
+                isProfileOpen={isProfileOpen}
+                isNotificationOpen={isNotificationOpen}
+                notifications={notifications}
+                notificationUnreadCount={notificationUnreadCount}
+                isNotificationLoading={notificationInboxQuery.isFetching}
+                onCloseNotification={() => setIsNotificationOpen(false)}
+                onCloseProfile={() => setIsProfileOpen(false)}
+                onMarkAllNotificationsRead={() => {
+                  void handleMarkAllNotificationsRead();
+                }}
+                onOpenNotification={(notification) => {
+                  void handleOpenNotification(notification);
+                }}
+                onLogout={handleLogout}
+                onOpenTab={setActiveTab}
+                onToggleNotification={() => {
+                  setIsNotificationOpen((value) => !value);
+                  setIsProfileOpen(false);
+                }}
+                onToggleProfile={() => setIsProfileOpen((value) => !value)}
+              />
+
+        {/* 3. Main Dashboard (Technical Overview) */}
+        <AnimatePresence mode="wait">
+          {activeTab === 'home' && (
+            <DashboardHomeView
+              dataError={dataError}
+              devices={odpDevices}
+              isDataLoading={isDataLoading}
+              lastScopeSyncLabel={lastScopeSyncLabel}
+              progressData={regionalProgressQuery.data?.data}
+              progressLoading={regionalProgressQuery.isFetching}
+              showSyncTimezone={Boolean(validatorScopeQuery.dataUpdatedAt)}
+              totalActionNeeded={scopedActionNeededDevices.length}
+              totalDevices={scopedDevices.length}
+              totalPops={pops.length}
+              totalValidated={scopedValidatedDevices.length}
+              validatorHistory={validatorHistory}
+              validatorSubmittedTotal={validatorHistoryPayload?.summary.submitted_total || 0}
+              validatorLastSubmittedAt={validatorHistoryPayload?.summary.last_submitted_at || null}
+              onOpenAssets={() => setActiveTab('assets')}
+              onOpenDevice={(device) => void openDeviceDetail(device)}
+              onOpenValidationHistory={() => setActiveTab('history')}
+            />
+          )}
+
+          {activeTab === 'assets' && (
+            <AssetBrowserView
+              assetSearch={assetSearch}
+              deviceStatusFilter={deviceStatusFilter}
+              filteredPops={filteredPops}
+              filteredSelectedPopDevices={filteredSelectedPopDevices}
+              selectedAssetDeviceType={selectedAssetDeviceType}
+              selectedPop={selectedPop}
+              selectedPopDevices={selectedPopDevices}
+              selectedPopDeviceTypeSummaries={selectedPopDeviceTypeSummaries}
+              popsCount={pops.length}
+              deviceCountByPopId={deviceCountByPopId}
+              odpCountByPopId={odpCountByPopId}
+              isLoading={isDataLoading}
+              onBackToPops={() => {
+                setSelectedPop(null);
+                setAssetSearch('');
+                setDeviceStatusFilter('all');
+                setSelectedAssetDeviceType(null);
+              }}
+              onBackToPopDetail={() => {
+                setAssetSearch('');
+                setDeviceStatusFilter('all');
+                setSelectedAssetDeviceType(null);
+              }}
+              onOpenDevice={(device) => {
+                void openDeviceDetail(device);
+              }}
+              onSelectDeviceType={(type) => {
+                setAssetSearch('');
+                setDeviceStatusFilter('all');
+                setSelectedAssetDeviceType(type);
+              }}
+              onSelectPop={(pop) => {
+                setSelectedPop(pop);
+                setAssetSearch('');
+                setDeviceStatusFilter('all');
+                setSelectedAssetDeviceType(null);
+              }}
+              onSearchChange={setAssetSearch}
+              onStatusFilterChange={setDeviceStatusFilter}
+            />
+          )}
+
+          {activeTab === 'profile' && (
+            <motion.main
+              key="profile"
+              initial={{ opacity: 0, y: 12 }}
+              animate={slidePageIn}
+              exit={{ opacity: 0, y: -12 }}
+              transition={pageTransition}
+              className="app-page-x app-secondary-page flex-1"
+            >
+              <ProfileView
+                accessToken={accessToken}
+                currentUser={currentUser}
+                regionDisplayName={regionDisplayName}
+                onProfileUpdated={setCurrentUser}
+                onLogout={handleLogout}
+                onBack={() => setActiveTab('home')}
+                validatedCount={validatedDevices.length}
+              />
+            </motion.main>
+          )}
+
+          {activeTab === 'history' && (
+            <ValidationHistoryView
+              history={validatorHistoryPayload}
+              isLoading={validationHistoryQuery.isFetching}
+              onBack={() => setActiveTab('home')}
+              onOpenDevice={(device) => {
+                void openDeviceDetail(device);
+              }}
+            />
+          )}
+
+          {activeTab === 'settings' && (
+            <motion.main
+              key="settings"
+              initial={{ opacity: 0, y: 12 }}
+              animate={slidePageIn}
+              exit={{ opacity: 0, y: -12 }}
+              transition={pageTransition}
+              className="app-page-x app-secondary-page flex-1"
+            >
+              <SettingsView
+                locale={locale}
+                themeMode={themeMode}
+                onLocaleChange={(nextLocale) => {
+                  void updateLocale(nextLocale);
+                }}
+                onBack={() => setActiveTab('home')}
+                onThemeModeChange={(nextMode) => {
+                  void updateThemeMode(nextMode);
+                }}
+              />
+            </motion.main>
+          )}
+
+          {activeTab === 'about' && (
+            <motion.main
+              key="about"
+              initial={{ opacity: 0, y: 12 }}
+              animate={slidePageIn}
+              exit={{ opacity: 0, y: -12 }}
+              transition={pageTransition}
+              className="app-page-x app-secondary-page flex-1"
+            >
+              <AboutView onClose={() => setActiveTab('home')} />
+            </motion.main>
+          )}
+        </AnimatePresence>
+
+        {['home', 'assets'].includes(activeTab) ? (
+          <AppBottomNav
+            activeTab={activeTab}
+            onOpenAssets={() => setActiveTab('assets')}
+            onOpenHome={() => setActiveTab('home')}
+            onScan={() => setIsScannerOpen(true)}
+          />
+        ) : null}
+      </>
+    )}
+  </AnimatePresence>
+</div>
+        )}
+      </AnimatePresence>
+
+      {/* QR Scanner Overlay */}
+      <AnimatePresence>
+        {isScannerOpen && (
+          <QRScanner 
+            onClose={() => setIsScannerOpen(false)} 
+            onScan={(result) => {
+              void handleQrResult(result);
+            }} 
+          />
+        )}
+      </AnimatePresence>
+
+      <AppToast
+        open={Boolean(scannedResult && currentView === 'main')}
+        tone="success"
+        title={translate(locale, 'qr.result')}
+        description={scannedResult ? formatScanResultPreview(scannedResult) : undefined}
+        onClose={() => setScannedResult(null)}
+      />
+      {validationBackConfirmOpen ? (
+        <div className="fixed inset-0 z-[190] flex items-center justify-center bg-slate-950/40 px-6 backdrop-blur-sm" role="dialog" aria-modal="true">
+          <div className="w-full max-w-sm rounded-[2rem] border border-white/80 bg-[#F4F7FF]/95 p-5 text-center shadow-2xl">
+            <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-[1.35rem] border border-amber-100 bg-amber-50 text-amber-600">
+              <AlertTriangle className="h-7 w-7" />
+            </div>
+            <h3 className="text-lg font-black tracking-tight text-slate-950">Keluar dari form validasi?</h3>
+            <p className="mt-2 text-sm font-bold leading-relaxed text-slate-600">
+              Progress form tersimpan sebagai draft lokal di perangkat ini, tetapi validasi belum dikirim sebelum kamu menekan Submit.
+            </p>
+            <div className="mt-5 grid grid-cols-1 gap-2">
+              <button
+                type="button"
+                onClick={() => setValidationBackConfirmOpen(false)}
+                className="rounded-[var(--app-radius-control)] bg-blue-600 px-4 py-4 text-xs font-black uppercase tracking-[0.18em] text-white shadow-[var(--app-shadow-card)]"
+              >
+                Lanjutkan Validasi
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setValidationBackConfirmOpen(false);
+                  setCurrentView(selectedDevice ? 'detail' : 'main');
+                  setScannedResult(null);
+                }}
+                className="rounded-[var(--app-radius-control)] border border-slate-200 bg-white px-4 py-4 text-xs font-black uppercase tracking-[0.18em] text-slate-600 shadow-[var(--app-shadow-soft)]"
+              >
+                Keluar Form
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+      <AnimatePresence>
+        {scanLoading && currentView !== 'validation' ? (
+          <motion.div
+            key="scan-loading-overlay"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-[170] flex items-center justify-center bg-slate-950/30 px-6 backdrop-blur-sm"
+            aria-live="polite"
+            aria-busy="true"
+          >
+            <motion.div
+              initial={{ y: 18, scale: 0.97, opacity: 0 }}
+              animate={{ y: 0, scale: 1, opacity: 1 }}
+              exit={{ y: 18, scale: 0.97, opacity: 0 }}
+              transition={{ type: 'spring', damping: 24, stiffness: 260 }}
+              className="w-full max-w-sm"
+            >
+              <AppLoader
+                variant="card"
+                label={translate(locale, 'qr.loadingData')}
+                description={translate(locale, 'qr.loadingDataDescription')}
+              />
+            </motion.div>
+          </motion.div>
+        ) : null}
+      </AnimatePresence>
+      <ActivityDialog
+        open={scanDialog.open}
+        tone="warning"
+        title={scanDialog.title}
+        description={scanDialog.description}
+        confirmLabel={translate(locale, 'validation.understand')}
+        onClose={closeScanDialog}
+      />
+      <AppToast
+        open={toast.open}
+        tone={toast.tone}
+        title={toast.title}
+        description={toast.description}
+        onClose={closeToast}
+      />
+      </Suspense>
+      </LocaleProvider>
+    </div>
+  );
+};
+
+export default FiberValidationApp;
