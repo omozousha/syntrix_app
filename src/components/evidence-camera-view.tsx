@@ -197,14 +197,23 @@ export function EvidenceCameraView({ label, deviceName, popName, onCancel, onCap
     const track = streamRef.current?.getVideoTracks()[0];
     if (!track || !torchSupported) return;
     const nextTorch = !torchOn;
+    // Try the top-level constraint first: Android WebView honours `torch` directly,
+    // while the `advanced` form is silently dropped on several devices.
+    try {
+      await track.applyConstraints({ torch: nextTorch } as MediaTrackConstraints);
+      setTorchOn(nextTorch);
+      return;
+    } catch {
+      // Fall through to the advanced form below.
+    }
     try {
       await track.applyConstraints({
         advanced: [{ torch: nextTorch } as MediaTrackConstraintSet],
       } as MediaTrackConstraints);
       setTorchOn(nextTorch);
-    } catch {
-      setTorchSupported(false);
-      setTorchOn(false);
+    } catch (error) {
+      console.warn('Torch toggle failed:', error);
+      setTorchOn(torchOn);
     }
   }
 

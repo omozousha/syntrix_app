@@ -38,10 +38,30 @@ type TorchState = {
 
 function getTorchState(scanner: Html5Qrcode): TorchState {
   try {
-    const capabilities = scanner.getRunningTrackCapabilities() as MediaTrackCapabilities & { torch?: boolean };
-    if (!capabilities.torch) return { supported: false, on: false };
-    const settings = scanner.getRunningTrackSettings() as MediaTrackSettings & { torch?: boolean };
-    return { supported: true, on: Boolean(settings.torch) };
+    // Primary: html5-qrcode's wrapped capabilities (works on desktop Chrome).
+    try {
+      const capabilities = scanner.getRunningTrackCapabilities() as MediaTrackCapabilities & { torch?: boolean };
+      if (capabilities.torch) {
+        const settings = scanner.getRunningTrackSettings() as MediaTrackSettings & { torch?: boolean };
+        return { supported: true, on: Boolean(settings.torch) };
+      }
+    } catch {
+      // Fallback: read directly from the rendered <video> track. html5-qrcode
+      // does not always surface capabilities on Android WebView (returns empty
+      // object or throws), so grab the live MediaStreamTrack ourselves.
+    }
+    const videoEl = document.querySelector('#scanner-region video');
+    const track = videoEl instanceof HTMLVideoElement && videoEl.srcObject
+      ? (videoEl.srcObject as MediaStream).getVideoTracks()[0]
+      : null;
+    if (track) {
+      const caps = track.getCapabilities() as MediaTrackCapabilities & { torch?: boolean };
+      if (caps.torch) {
+        const settings = track.getSettings() as MediaTrackSettings & { torch?: boolean };
+        return { supported: true, on: Boolean(settings.torch) };
+      }
+    }
+    return { supported: false, on: false };
   } catch {
     return { supported: false, on: false };
   }
@@ -161,17 +181,45 @@ export function QRScanner({ onClose, onScan }: QRScannerProps) {
     onScanRef.current = onScan;
   }, [onScan]);
 
+  // Reads the live MediaStreamTrack out of the rendered <video>. html5-qrcode's
+  // capability wrappers silently fail on some Android WebViews, so the raw track
+  // is the reliable source for both torch detection and application.
+  const getLiveTrack = useCallback((): MediaStreamTrack | null => {
+    const videoEl = document.querySelector('#scanner-region video');
+    if (!(videoEl instanceof HTMLVideoElement) || !videoEl.srcObject) return null;
+    return (videoEl.srcObject as MediaStream).getVideoTracks()[0] ?? null;
+  }, []);
+
   const toggleTorch = useCallback(async () => {
     if (!scannerRef.current || !torchRef.current.supported) return;
     const nextTorch = !torchRef.current.on;
-    torchRef.current = { ...torchRef.current, on: nextTorch };
-    setTorchOn(nextTorch);
-    await ignoreScannerError(
-      scannerRef.current.applyVideoConstraints({
+
+    // Try the raw track first: applyConstraints({torch}) is honoured on more
+    // Android WebViews than html5-qrcode's advanced:[{torch}] wrapper.
+    const track = getLiveTrack();
+    if (track) {
+      try {
+        await track.applyConstraints({ torch: nextTorch } as MediaTrackConstraints);
+        torchRef.current = { ...torchRef.current, on: nextTorch };
+        setTorchOn(nextTorch);
+        return;
+      } catch {
+        // Fall through to the html5-qrcode path below.
+      }
+    }
+
+    try {
+      await scannerRef.current.applyVideoConstraints({
         advanced: [{ torch: nextTorch } as MediaTrackConstraintSet],
-      } as MediaTrackConstraints)
-    );
-  }, []);
+      } as MediaTrackConstraints);
+      torchRef.current = { ...torchRef.current, on: nextTorch };
+      setTorchOn(nextTorch);
+    } catch (error) {
+      console.warn('Torch toggle failed:', error);
+      // Revert the optimistic UI so the button never shows a state the hardware is not in.
+      setTorchOn(torchRef.current.on);
+    }
+  }, [getLiveTrack]);
 
   const stopScanner = useCallback(async () => {
     // Capture raw tracks from the rendered <video> BEFORE teardown. html5-qrcode
@@ -180,7 +228,7 @@ export function QRScanner({ onClose, onScan }: QRScannerProps) {
     // front camera instead. Grab srcObject first, then force-stop after cleanup.
     const videoEl = document.querySelector('#scanner-region video');
     const leakedTracks = videoEl instanceof HTMLVideoElement && videoEl.srcObject
-      ? [...videoEl.srcObject.getTracks()]
+      ? [...(videoEl.srcObject as MediaStream).getTracks()]
       : [];
 
     if (scannerRef.current?.isScanning) {
@@ -281,7 +329,7 @@ export function QRScanner({ onClose, onScan }: QRScannerProps) {
 
       let startError: unknown = null;
       for (const [index, candidate] of buildStartCandidates(backCameraId).entries()) {
-        const html5QrCode = new Html5Qrcode('scanner-region', false, {
+        const html5QrCode = new Html5Qrcode('scanner-region', {
           // Only the codecs Syntrix uses — skips every other codec per frame.
           formatsToSupport: [
             Html5QrcodeSupportedFormats.QR_CODE,
