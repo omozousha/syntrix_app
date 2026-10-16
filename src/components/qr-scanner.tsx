@@ -92,6 +92,48 @@ function clamp(value: number, min: number, max: number) {
   return Math.min(max, Math.max(min, value));
 }
 
+// Reports whether the live track can do continuous autofocus, and what its
+// focus range looks like. Manual-focus-capable-but-single-shot HALs get a
+// periodic re-assert instead (see the autofocus effect).
+function getFocusCapability(scanner: Html5Qrcode): boolean {
+  try {
+    const raw = (scanner.getRunningTrackCapabilities() ?? {}) as { focusMode?: string[] };
+    if (raw.focusMode?.includes('continuous')) return true;
+  } catch {
+    // Fall through to the raw-track probe below.
+  }
+  try {
+    const videoEl = document.querySelector('#scanner-region video');
+    const track = videoEl instanceof HTMLVideoElement && videoEl.srcObject
+      ? (videoEl.srcObject as MediaStream).getVideoTracks()[0]
+      : null;
+    const modes = (track?.getCapabilities() as { focusMode?: string[] } | undefined)?.focusMode;
+    return Boolean(modes?.includes('continuous'));
+  } catch {
+    return false;
+  }
+}
+
+// Zoom levels the scanner cycles through while hunting for a code. A monotonic
+// ramp only helps far/small codes and overshoots close ones; sweeping the range
+// in a loop passes through the correct magnification for any distance.
+function buildZoomSweep(capability: ZoomCapability): number[] {
+  const start = clamp(2, capability.min, capability.max);
+  const span = capability.max - start;
+  const points = [start];
+
+  if (span > 0) {
+    const steps = Math.max(2, Math.min(5, Math.round(span)));
+    for (let index = 1; index <= steps; index += 1) {
+      points.push(clamp(start + (span * index) / steps, capability.min, capability.max));
+    }
+  }
+
+  // Return to the start so the next cycle begins where the last one did.
+  if (points.length > 1) points.push(start);
+  return points;
+}
+
 async function ignoreScannerError(operation: Promise<unknown> | void) {
   try {
     await operation;
@@ -176,6 +218,7 @@ export function QRScanner({ onClose, onScan }: QRScannerProps) {
   const torchRef = useRef({ supported: false, on: false });
   const [autoZoom, setAutoZoom] = useState(false);
   const autoZoomRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [focusCapability, setFocusCapability] = useState(false);
 
   useEffect(() => {
     onScanRef.current = onScan;
@@ -411,6 +454,7 @@ export function QRScanner({ onClose, onScan }: QRScannerProps) {
         torchRef.current = { supported: false, on: false };
         setTorchOn(false);
       }
+      setFocusCapability(getFocusCapability(activeScanner));
       setScannerStatus(t('qr.cameraActive'));
     } catch (error) {
       console.error('Scanner error:', error);
@@ -445,16 +489,61 @@ export function QRScanner({ onClose, onScan }: QRScannerProps) {
       } as unknown as MediaTrackConstraintSet] } as MediaTrackConstraints));
   }, [zoomCapability, getLiveTrack]);
 
-  // Continuous-scan auto zoom: ramp up while nothing decodes, reset once it does.
+  // Periodic zoom nudge to keep autofocus hunting. Android's camera HAL
+  // reverts to single-shot AF after ~2s of stillness; nudging zoom +0.3/−0.3
+  // breaks that lock and triggers a fresh autofocus pass.
+  const triggerAutofocus = useCallback(() => {
+    if (!focusCapability || !zoomCapability) return;
+    const track = getLiveTrack();
+    if (!track) return;
+
+    const nudge = 0.3;
+    const current = zoomValue;
+    const lower = Math.max(zoomCapability.min, current - nudge);
+
+    void track
+      .applyConstraints({
+        advanced: [
+          { focusMode: 'continuous', zoom: lower } as unknown as MediaTrackConstraintSet,
+        ],
+      } as MediaTrackConstraints)
+      .then(() => {
+        void track.applyConstraints({
+          advanced: [
+            { focusMode: 'continuous', zoom: current } as unknown as MediaTrackConstraintSet,
+          ],
+        } as MediaTrackConstraints);
+      })
+      .catch(() => {
+        void track.applyConstraints({
+          advanced: [
+            { focusMode: 'continuous' } as unknown as MediaTrackConstraintSet,
+          ],
+        } as MediaTrackConstraints);
+      });
+  }, [focusCapability, getLiveTrack, zoomCapability, zoomValue]);
+
+  // Continuous-scan auto zoom + focus: while nothing decodes, periodically
+  // step through a zoom sweep and re-trigger autofocus. A monotonic ramp only
+  // helps distant/small codes; sweeping min→max→start passes through the
+  // correct magnification for ANY distance, and the focus re-trigger keeps
+  // single-shot HALs hunting.
   useEffect(() => {
     if (!zoomCapability || scannerStatus !== t('qr.cameraActive')) return;
-    if (zoomValue >= zoomCapability.max) return;
+
+    // Reset the sweep when zoom is restored (after a successful scan) or the
+    // user moves the slider manually.
+    const sweep = buildZoomSweep(zoomCapability);
+    if (sweep.length < 2) return;
+    const sweepIndex = sweep.indexOf(zoomValue);
+    const nextValue = sweepIndex === -1 || sweepIndex >= sweep.length - 1 ? sweep[1] : sweep[sweepIndex + 1];
 
     autoZoomRef.current = window.setTimeout(() => {
       if (hasScannedRef.current || isClosingRef.current) return;
       setAutoZoom(true);
-      void applyZoom(Math.min(zoomValue + 0.5, zoomCapability.max));
-    }, 4000);
+      void applyZoom(nextValue);
+      triggerAutofocus();
+    }, 1500);
 
     return () => {
       if (autoZoomRef.current) {
@@ -462,7 +551,7 @@ export function QRScanner({ onClose, onScan }: QRScannerProps) {
         autoZoomRef.current = null;
       }
     };
-  }, [applyZoom, scannerStatus, t, zoomCapability, zoomValue]);
+  }, [applyZoom, scannerStatus, t, zoomCapability, triggerAutofocus, zoomValue]);
 
   useEffect(() => {
     return () => {
@@ -473,15 +562,26 @@ export function QRScanner({ onClose, onScan }: QRScannerProps) {
   // Auto-focus: keep the back camera in continuous autofocus. Android's
   // camera HAL often reverts to single-shot focus when the user stops panning,
   // which makes small QRs unfocusable. Enforce it on every zoom value change
-  // so the lens keeps re-locking after the hardware settles.
+  // and poll periodically to keep the lens re-locking.
   useEffect(() => {
-    if (!zoomValue) return;
+    if (!focusCapability) return;
     const track = getLiveTrack();
     if (!track) return;
-    const focusMode = (track.getCapabilities() as { focusMode?: string[] }).focusMode;
-    if (!focusMode?.includes('continuous')) return;
     void track.applyConstraints({ advanced: [{ focusMode: 'continuous' } as unknown as MediaTrackConstraintSet] } as MediaTrackConstraints);
-  }, [zoomValue, getLiveTrack]);
+  }, [zoomValue, getLiveTrack, focusCapability]);
+
+  // Periodically re-trigger autofocus so the lens keeps re-locking.
+  // Android single-shot AF kicks back in after ~2-3s of no scene change.
+  useEffect(() => {
+    if (!focusCapability) return;
+    const interval = window.setInterval(() => {
+      const track = getLiveTrack();
+      if (!track) return;
+      if (hasScannedRef.current || isClosingRef.current) return;
+      void track.applyConstraints({ advanced: [{ focusMode: 'continuous' } as unknown as MediaTrackConstraintSet] } as MediaTrackConstraints);
+    }, 3000);
+    return () => window.clearInterval(interval);
+  }, [getLiveTrack, focusCapability]);
 
   const scanFromPhoto = useCallback(async () => {
     if (isPhotoScanning || isClosingRef.current) return;
