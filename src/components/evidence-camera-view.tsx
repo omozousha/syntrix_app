@@ -94,10 +94,8 @@ export function EvidenceCameraView({ label, deviceName, popName, onCancel, onCap
         if (videoTrack) {
           try {
             await videoTrack.applyConstraints({
-              advanced: [
-                { focusMode: 'continuous' } as unknown as MediaTrackConstraintSet,
-                { zoom: 2 } as unknown as MediaTrackConstraintSet,
-              ],
+              focusMode: 'continuous',
+              zoom: 2,
             } as MediaTrackConstraints);
           } catch {
             // HAL may not expose continuous focus or zoom; degrade gracefully.
