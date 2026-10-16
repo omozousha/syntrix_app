@@ -170,9 +170,29 @@ export function EvidenceCameraView({ label, deviceName, popName, onCancel, onCap
       canvas.height = height;
       const context = canvas.getContext('2d');
       if (!context) throw new Error('Canvas camera is not available.');
+      // Re-assert torch just before capture. The Android camera HAL can drop
+      // a previously-set torch when the page grabs a video frame into a canvas;
+      // re-applying keeps the LED on for the actual photo.
+      const activeTrack = streamRef.current?.getVideoTracks()[0];
+      if (torchOn && activeTrack) {
+        try {
+          await activeTrack.applyConstraints({ torch: true } as MediaTrackConstraints);
+        } catch {
+          // Best-effort; capture continues regardless.
+        }
+      }
       context.drawImage(video, 0, 0, width, height);
 
       const capturedAt = new Date().toISOString();
+      // Torch may have been dropped by the HAL during the canvas draw; re-assert
+      // now so the user knows the LED is back on while the JPEG encodes.
+      if (torchOn && activeTrack) {
+        try {
+          await activeTrack.applyConstraints({ torch: true } as MediaTrackConstraints);
+        } catch {
+          // Non-fatal.
+        }
+      }
       const dataUrl = canvas.toDataURL('image/jpeg', 0.92);
       const file = await createEvidencePhotoFromDataUrl(dataUrl, {
         capturedAt,
