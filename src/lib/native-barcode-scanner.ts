@@ -87,7 +87,9 @@ export function waitForNativeBarcodeScanned(): Promise<BarcodeScannedResult> {
       reject(new Error('Native barcode scanner unavailable on this platform'));
       return;
     }
-    const listener = BarcodeScanner.addListener('barcodeScanned', (result: BarcodeScannedResult) => {
+    const listener = (BarcodeScanner as unknown as {
+      addListener: (event: string, handler: (data: BarcodeScannedResult) => void) => { remove: () => void };
+    }).addListener('barcodeScanned', (result: BarcodeScannedResult) => {
       void listener.remove();
       resolve(result);
     });
