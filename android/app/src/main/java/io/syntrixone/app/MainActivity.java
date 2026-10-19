@@ -25,6 +25,8 @@ public class MainActivity extends BridgeActivity {
     protected void onCreate(Bundle savedInstanceState) {
         registerPlugin(ImageSaverPlugin.class);
         registerPlugin(NotificationPolicyPlugin.class);
+        registerPlugin(TorchPlugin.class);
+        registerPlugin(BarcodeScannerPlugin.class);
         super.onCreate(savedInstanceState);
         ensureHighPriorityNotificationChannel();
         enableEdgeToEdgeLayout();
@@ -76,6 +78,11 @@ public class MainActivity extends BridgeActivity {
         WindowCompat.setDecorFitsSystemWindows(window, false);
         window.setStatusBarColor(Color.TRANSPARENT);
         window.setNavigationBarColor(Color.TRANSPARENT);
+        // The root <body> element carries the app background color (CSS
+        // --background token). Making the window background transparent lets
+        // native views (PreviewView for QR scanner) show through the
+        // transparent WebView when barcode-scanner-active is set.
+        window.setBackgroundDrawable(null);
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             window.setNavigationBarContrastEnforced(false);
@@ -106,5 +113,12 @@ public class MainActivity extends BridgeActivity {
 
         webView.setLayerType(View.LAYER_TYPE_HARDWARE, null);
         webView.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        // BarcodeScannerPlugin draws a CameraX PreviewView behind this WebView;
+        // an opaque WebView would hide it. `barcode-scanner-active` on <body>
+        // restores the transparent look only while the scanner is open.
+        webView.setBackgroundColor(Color.TRANSPARENT);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            webView.setScrollContainer(false);
+        }
     }
 }

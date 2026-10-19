@@ -42,6 +42,14 @@ dependencies {
     androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
     androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"
     implementation project(':capacitor-cordova-android-plugins')
+
+    // Native barcode/QR scanner (in-house BarcodeScannerPlugin).
+    // ML Kit Barcode Scanning: on-device NN decoder, motion/rotation tolerant,
+    // handles small/distant QR codes the ZXing-JS web engine cannot.
+    implementation "com.google.mlkit:barcode-scanning:17.3.0"
+    implementation "androidx.camera:camera-camera2:1.4.1"
+    implementation "androidx.camera:camera-lifecycle:1.4.1"
+    implementation "androidx.camera:camera-view:1.4.1"
 }
 
 apply from: 'capacitor.build.gradle'

@@ -9,6 +9,7 @@ import {
   type EvidencePhotoResult,
 } from '../lib/photo-evidence';
 import { useLocale } from '../lib/locale';
+import { canUseNativeTorch, setNativeTorch } from '../lib/native-torch';
 
 type EvidenceCameraViewProps = CaptureEvidencePhotoOptions & {
   onCancel: () => void;
@@ -103,8 +104,10 @@ export function EvidenceCameraView({ label, deviceName, popName, onCancel, onCap
         }
         // Exynos-class HALs frequently don't list `torch` in capabilities even
         // though they honour it; assume the rear track can drive the LED and
-        // let toggleTorch learn the answer (reverts on rejection).
-        setTorchSupported(Boolean(videoTrack));
+        // let toggleTorch learn the answer (reverts on rejection). The native
+        // Torch plugin (CameraManager.setTorchMode) is preferred on Android
+        // where the WebView constraint API is silently ignored.
+        setTorchSupported(Boolean(videoTrack) || canUseNativeTorch());
         if (videoRef.current) {
           videoRef.current.srcObject = activeStream;
           await videoRef.current.play().catch(() => null);
@@ -229,6 +232,18 @@ export function EvidenceCameraView({ label, deviceName, popName, onCancel, onCap
   }
 
   async function toggleTorch() {
+    // Prefer the native Torch plugin: Android WebViews (Exynos HAL) silently
+    // ignore applyConstraints({torch}) so the LED would never respond.
+    if (canUseNativeTorch()) {
+      const nextTorch = !torchOn;
+      try {
+        await setNativeTorch(nextTorch);
+        setTorchOn(nextTorch);
+        return;
+      } catch {
+        // Fall back to the WebView constraint path below.
+      }
+    }
     const track = streamRef.current?.getVideoTracks()[0];
     if (!track || !torchSupported) return;
     const nextTorch = !torchOn;

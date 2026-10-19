@@ -233,6 +233,36 @@
     display: none !important;
   }
 
+  /* Native BarcodeScanner: the CameraX PreviewView is attached directly to
+     the Android FrameLayout behind the WebView. When scanning is active,
+     make every ancestor transparent so the native camera feed shines
+     through the React overlay. */
+  body.barcode-scanner-active,
+  html.barcode-scanner-active,
+  body.barcode-scanner-active #root,
+  body.barcode-scanner-active #root > div,
+  body.barcode-scanner-active .app-shell {
+    background-color: transparent !important;
+    background-image: none !important;
+  }
+
+  /* Tailwind's `bg-background` utility sets background-color as a
+     custom property (v4 resolves --background). The !important above
+     covers it; the extra selectors here guard against any utility
+     class the scanner overlay's ancestors might carry. */
+  body.barcode-scanner-active .bg-background {
+    background-color: transparent !important;
+  }
+
+  /* Hide dashboard + ambient blur layers while scanning. The QRScanner
+     overlay renders at z-[100] (above z-[10] app-shell and z-[0]
+     ambient background), so it stays visible even with opacity:0. */
+  body.barcode-scanner-active .app-shell,
+  body.barcode-scanner-active #root > div > div.fixed.inset-0.z-0 {
+    opacity: 0 !important;
+    pointer-events: none !important;
+  }
+
   @media (min-width: 640px) {
     .app-shell {
       width: min(100%, 36rem);
