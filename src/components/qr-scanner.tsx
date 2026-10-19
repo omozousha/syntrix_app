@@ -46,9 +46,7 @@ function getTorchState(scanner: Html5Qrcode): TorchState {
         return { supported: true, on: Boolean(settings.torch) };
       }
     } catch {
-      // Fallback: read directly from the rendered <video> track. html5-qrcode
-      // does not always surface capabilities on Android WebView (returns empty
-      // object or throws), so grab the live MediaStreamTrack ourselves.
+      // Fall through to the raw-track probe below.
     }
     const videoEl = document.querySelector('#scanner-region video');
     const track = videoEl instanceof HTMLVideoElement && videoEl.srcObject
@@ -60,6 +58,12 @@ function getTorchState(scanner: Html5Qrcode): TorchState {
         const settings = track.getSettings() as MediaTrackSettings & { torch?: boolean };
         return { supported: true, on: Boolean(settings.torch) };
       }
+      // Some HALs (e.g. Exynos) never report `torch` in getCapabilities() but
+      // still honour a top-level applyConstraints({ torch }) request. Assume
+      // supported for rear-facing tracks and let toggleTorch learn the answer
+      // empirically; it reverts the UI state if the constraint is rejected.
+      const settings = track.getSettings() as MediaTrackSettings;
+      if (settings.facingMode !== 'user') return { supported: true, on: false };
     }
     return { supported: false, on: false };
   } catch {
@@ -259,8 +263,12 @@ export function QRScanner({ onClose, onScan }: QRScannerProps) {
       setTorchOn(nextTorch);
     } catch (error) {
       console.warn('Torch toggle failed:', error);
-      // Revert the optimistic UI so the button never shows a state the hardware is not in.
-      setTorchOn(torchRef.current.on);
+      // Some HALs reject torch entirely even when getCapabilities() lies
+      // (or the track never exposed it and we assumed). Stop pretending:
+      // mark unsupported so the next click is a no-op instead of a silent
+      // state revert that looks broken.
+      torchRef.current = { supported: false, on: false };
+      setTorchOn(false);
     }
   }, [getLiveTrack]);
 

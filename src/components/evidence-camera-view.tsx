@@ -101,7 +101,10 @@ export function EvidenceCameraView({ label, deviceName, popName, onCancel, onCap
             // HAL may not expose continuous focus or zoom; degrade gracefully.
           }
         }
-        setTorchSupported(videoTrack ? Boolean((videoTrack.getCapabilities() as MediaTrackCapabilities & { torch?: boolean }).torch) : false);
+        // Exynos-class HALs frequently don't list `torch` in capabilities even
+        // though they honour it; assume the rear track can drive the LED and
+        // let toggleTorch learn the answer (reverts on rejection).
+        setTorchSupported(Boolean(videoTrack));
         if (videoRef.current) {
           videoRef.current.srcObject = activeStream;
           await videoRef.current.play().catch(() => null);
