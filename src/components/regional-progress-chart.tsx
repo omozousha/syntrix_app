@@ -10,7 +10,30 @@ type RegionalProgressChartProps = {
   isLoading?: boolean;
 };
 
-const chartColors = ['#e11d48', '#06b6d4', '#10b981', '#f59e0b', '#8b5cf6', '#0ea5e9', '#ec4899', '#6366f1'];
+// Vibrant high-contrast base palette with golden-angle HSL distribution for dynamic/extra regions
+const BASE_PALETTE = [
+  '#e11d48', // rose
+  '#06b6d4', // cyan
+  '#10b981', // emerald
+  '#f59e0b', // amber
+  '#8b5cf6', // purple
+  '#0ea5e9', // sky
+  '#ec4899', // pink
+  '#14b8a6', // teal
+  '#f97316', // orange
+  '#6366f1', // indigo
+  '#84cc16', // lime
+  '#d946ef', // fuchsia
+];
+
+function getRegionColor(index: number, total: number): string {
+  if (total <= BASE_PALETTE.length) {
+    return BASE_PALETTE[index % BASE_PALETTE.length];
+  }
+  // Golden ratio angle (137.508°) distributes hues uniformly across 360° without collision
+  const hue = Math.round((index * 137.508) % 360);
+  return `hsl(${hue}, 82%, 52%)`;
+}
 
 function formatPointLabel(value?: string) {
   if (!value) return '-';
@@ -21,7 +44,7 @@ function formatPointLabel(value?: string) {
 
 function RegionalProgressChartComponent({ data, isLoading }: RegionalProgressChartProps) {
   const { t } = useLocale();
-  const [isLegendOpen, setIsLegendOpen] = useState(false);
+  const [isLegendOpen, setIsLegendOpen] = useState(true);
   const regions = data?.regions || [];
   const points = regions[0]?.points || [];
 
@@ -41,9 +64,14 @@ function RegionalProgressChartComponent({ data, isLoading }: RegionalProgressCha
         .join(' ');
 
       const latestPoint = region.points[region.points.length - 1];
+      const regionId = region.region_id || `region-${regionIndex}`;
+      const regionName = region.region_name || 'Region';
+
       return {
         ...region,
-        color: chartColors[regionIndex % chartColors.length],
+        id: regionId,
+        name: regionName,
+        color: getRegionColor(regionIndex, regions.length),
         latestRate: latestPoint?.rate || 0,
         latestValidated: latestPoint?.validated || 0,
         path,
