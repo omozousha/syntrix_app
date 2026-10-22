@@ -1,10 +1,18 @@
 import { useEffect, useMemo, useState } from 'react';
-import { CheckCircle2, ChevronLeft, ChevronRight, Cpu, History, MapPin, Search } from 'lucide-react';
+import { CheckCircle2, ChevronLeft, ChevronRight, Cpu, History, MapPin, Navigation, Search } from 'lucide-react';
 import { readCurrentLocation, type EvidenceLocation } from '../lib/photo-evidence';
 import { AnimatePresence, motion } from 'motion/react';
 import type { DeviceItem, ValidatorValidationHistoryItem } from '../services/api';
 import { useLocale } from '../lib/locale';
-import { formatRelativeDate, getDeviceName, getDeviceSerial, getValidationStatus, toBadgeStatus } from '../lib/validator-app';
+import {
+  formatRelativeDate,
+  getDeviceName,
+  getDeviceSerial,
+  getValidationStatus,
+  hasValidCoordinates,
+  openDeviceInMaps,
+  toBadgeStatus,
+} from '../lib/validator-app';
 import {
   formatValidationLabel,
   getValidationTimestamp,
@@ -230,6 +238,7 @@ export function ValidationPrioritySection({ devices, validatorHistory = [], onOp
 
                   const deviceLat = Number(device.latitude);
                   const deviceLon = Number(device.longitude);
+                  const hasCoords = hasValidCoordinates(device.latitude, device.longitude);
                   const distanceKm =
                     gpsLocation?.latitude && gpsLocation?.longitude && Number.isFinite(deviceLat) && Number.isFinite(deviceLon) && deviceLat !== 0
                       ? calculateGpsDistanceKm(gpsLocation.latitude, gpsLocation.longitude, deviceLat, deviceLon)
@@ -242,9 +251,16 @@ export function ValidationPrioritySection({ devices, validatorHistory = [], onOp
                       transition={{ type: 'spring', damping: 25, stiffness: 350 }}
                       className="gpu-layer rounded-[1.25rem] border border-border/40 bg-muted/10 p-1 shadow-2xs"
                     >
-                      <button
-                        type="button"
+                      <div
+                        role="button"
+                        tabIndex={0}
                         onClick={() => onOpenDevice(device)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            onOpenDevice(device);
+                          }
+                        }}
                         className={`w-full rounded-[calc(1.25rem-0.25rem)] border border-border/60 bg-card p-3.5 text-left glass-inset hover:border-rose-500/40 cursor-pointer ${borderAccentClass}`}
                       >
                         <div className="flex items-start justify-between gap-2">
@@ -267,7 +283,21 @@ export function ValidationPrioritySection({ devices, validatorHistory = [], onOp
                               </div>
                             </div>
                           </div>
-                          <div className="shrink-0">
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            {hasCoords ? (
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  openDeviceInMaps(device.latitude, device.longitude);
+                                }}
+                                className="inline-flex items-center gap-1 rounded-full border border-cyan-500/30 bg-cyan-500/10 px-2 py-0.5 font-mono text-[9px] font-bold text-cyan-500 dark:text-cyan-400 hover:bg-cyan-500/20 active:scale-95 transition-all shadow-xs cursor-pointer"
+                                title="Open in Maps"
+                              >
+                                <Navigation className="size-2.5" />
+                                <span>{t('validation.openMaps')}</span>
+                              </button>
+                            ) : null}
                             <StatusBadge type={badgeTone} />
                           </div>
                         </div>
@@ -286,7 +316,7 @@ export function ValidationPrioritySection({ devices, validatorHistory = [], onOp
                             </p>
                           </div>
                         </div>
-                      </button>
+                      </div>
                     </motion.div>
                   );
                 })
@@ -308,6 +338,10 @@ export function ValidationPrioritySection({ devices, validatorHistory = [], onOp
               {paginatedRecentItems.length ? (
                 paginatedRecentItems.map((item) => {
                   const historyDevice = getHistoryDevice(item);
+                  const resolvedDevice = devices.find((d) => d.id === item.entity_id) || historyDevice;
+                  const recentLat = resolvedDevice.latitude ?? historyDevice.latitude;
+                  const recentLon = resolvedDevice.longitude ?? historyDevice.longitude;
+                  const hasRecentCoords = hasValidCoordinates(recentLat, recentLon);
                   const badgeTone = toBadgeStatus(item.current_status);
                   const borderAccentClass =
                     badgeTone === 'optimal'
@@ -322,9 +356,16 @@ export function ValidationPrioritySection({ devices, validatorHistory = [], onOp
                       transition={{ type: 'spring', damping: 25, stiffness: 350 }}
                       className="gpu-layer rounded-[1.25rem] border border-border/40 bg-muted/10 p-1 shadow-2xs"
                     >
-                      <button
-                        type="button"
+                      <div
+                        role="button"
+                        tabIndex={0}
                         onClick={() => onOpenDevice(historyDevice)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            onOpenDevice(historyDevice);
+                          }
+                        }}
                         className={`flex w-full items-center gap-3 rounded-[calc(1.25rem-0.25rem)] border border-border/60 bg-card p-3 text-left glass-inset hover:border-primary/40 cursor-pointer ${borderAccentClass}`}
                       >
                         <div className="flex size-9 items-center justify-center rounded-xl border border-border/60 bg-muted/20 text-muted-foreground shrink-0">
@@ -344,8 +385,24 @@ export function ValidationPrioritySection({ devices, validatorHistory = [], onOp
                               : `Validator: ${actorName(item.submitted_by_name, item.submitted_by_email, item.submitted_by_user_code)}`}
                           </p>
                         </div>
-                        <StatusBadge type={badgeTone} />
-                      </button>
+                        <div className="flex flex-col items-end gap-1.5 shrink-0">
+                          <StatusBadge type={badgeTone} />
+                          {hasRecentCoords ? (
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                openDeviceInMaps(recentLat, recentLon);
+                              }}
+                              className="inline-flex items-center gap-1 rounded-full border border-cyan-500/30 bg-cyan-500/10 px-2 py-0.5 font-mono text-[9px] font-bold text-cyan-500 dark:text-cyan-400 hover:bg-cyan-500/20 active:scale-95 transition-all shadow-xs cursor-pointer"
+                              title="Open in Maps"
+                            >
+                              <Navigation className="size-2.5" />
+                              <span>{t('validation.openMaps')}</span>
+                            </button>
+                          ) : null}
+                        </div>
+                      </div>
                     </motion.div>
                   );
                 })

@@ -191,3 +191,17 @@ export function triggerHapticFeedback(pattern: number | number[] = 12) {
     }
   }
 }
+
+export function hasValidCoordinates(latitude?: number | string | null, longitude?: number | string | null): boolean {
+  const lat = Number(latitude);
+  const lon = Number(longitude);
+  return Number.isFinite(lat) && Number.isFinite(lon) && lat !== 0 && lon !== 0;
+}
+
+export function openDeviceInMaps(latitude?: number | string | null, longitude?: number | string | null) {
+  if (!hasValidCoordinates(latitude, longitude)) return;
+  const lat = Number(latitude);
+  const lon = Number(longitude);
+  const url = `https://www.google.com/maps/search/?api=1&query=${lat},${lon}`;
+  window.open(url, '_blank', 'noopener,noreferrer');
+}

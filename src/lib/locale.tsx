@@ -288,6 +288,7 @@ export type LocaleKey =
   | 'validation.priority'
   | 'validation.qrOnly'
   | 'validation.recent'
+  | 'validation.openMaps'
   | 'validation.emptyQueue'
   | 'validation.emptyRecent'
   | 'validation.searchPlaceholder'
@@ -725,6 +726,7 @@ const dictionary: Record<AppLocale, Record<LocaleKey, string>> = {
     'validation.readyApproval': 'Ready to submit for admin region approval',
     'validation.requestSending': 'Sending approval request...',
     'validation.recent': 'Recent',
+    'validation.openMaps': 'Maps',
     'validation.emptyQueue': 'No validation queue',
     'validation.emptyRecent': 'No recent validation yet',
     'validation.searchPlaceholder': 'Search name, serial, inventory...',
@@ -1101,6 +1103,7 @@ const dictionary: Record<AppLocale, Record<LocaleKey, string>> = {
     'validation.readyApproval': 'Siap dikirim ke approval adminregion',
     'validation.requestSending': 'Mengirim request approval...',
     'validation.recent': 'Terakhir',
+    'validation.openMaps': 'Peta',
     'validation.emptyQueue': 'Tidak ada antrean validasi',
     'validation.emptyRecent': 'Belum ada validasi terakhir',
     'validation.searchPlaceholder': 'Cari nama, serial, inventory...',

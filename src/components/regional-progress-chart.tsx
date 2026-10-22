@@ -156,7 +156,7 @@ function RegionalProgressChartComponent({ data, isLoading }: RegionalProgressCha
                     const y = 112 - (Math.min(Math.max(point.rate, 0), 100) / 100) * 112;
                     return (
                       <circle
-                        key={`${line.id}-${point.bucket}-${index}`}
+                        key={`${line.id}-${point.date || point.bucket}-${index}`}
                         cx={x}
                         cy={y}
                         r="3"
@@ -171,9 +171,9 @@ function RegionalProgressChartComponent({ data, isLoading }: RegionalProgressCha
             </svg>
 
             <div className="mt-2 flex items-center justify-between font-mono text-[9px] text-muted-foreground/60 border-t border-border/30 pt-1">
-              <span>{formatPointLabel(points[0]?.bucket)}</span>
-              <span>{formatPointLabel(points[Math.floor(points.length / 2)]?.bucket)}</span>
-              <span>{formatPointLabel(points[points.length - 1]?.bucket)}</span>
+              <span>{formatPointLabel(points[0]?.date || points[0]?.bucket)}</span>
+              <span>{formatPointLabel(points[Math.floor(points.length / 2)]?.date || points[Math.floor(points.length / 2)]?.bucket)}</span>
+              <span>{formatPointLabel(points[points.length - 1]?.date || points[points.length - 1]?.bucket)}</span>
             </div>
           </div>
 
