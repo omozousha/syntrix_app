@@ -25,21 +25,6 @@ function RegionalProgressChartComponent({ data, isLoading }: RegionalProgressCha
   const regions = data?.regions || [];
   const points = regions[0]?.points || [];
 
-  const overallStats = useMemo(() => {
-    if (!regions.length) return { rate: 0, validated: 0, total: 0 };
-    let sumValidated = 0;
-    let sumTotal = 0;
-    regions.forEach((r) => {
-      const lastPoint = r.points[r.points.length - 1];
-      if (lastPoint) {
-        sumValidated += lastPoint.validated || 0;
-        sumTotal += lastPoint.total || 0;
-      }
-    });
-    const rate = sumTotal > 0 ? Math.round((sumValidated / sumTotal) * 100) : 0;
-    return { rate, validated: sumValidated, total: sumTotal };
-  }, [regions]);
-
   const chartLines = useMemo(() => {
     const width = 300;
     const height = 112;
@@ -66,10 +51,6 @@ function RegionalProgressChartComponent({ data, isLoading }: RegionalProgressCha
     });
   }, [points.length, regions]);
 
-  // Circular gauge calculations
-  const circumference = 2 * Math.PI * 40;
-  const strokeDashoffset = circumference - (overallStats.rate / 100) * circumference;
-
   return (
     <AppCard className="space-y-4 p-4">
       <div className="flex items-start justify-between gap-3 border-b border-border/40 pb-3">
@@ -91,49 +72,6 @@ function RegionalProgressChartComponent({ data, isLoading }: RegionalProgressCha
         <AppLoader variant="inline" label={t('regional.loading')} />
       ) : chartLines.length ? (
         <>
-          {/* 360° Circular Progress Ring Gauge (Cyber-Glow 2026 Style) */}
-          <div className="flex items-center gap-4 rounded-xl border border-border/50 bg-card p-4 glass-inset">
-            <div className="relative flex h-24 w-24 shrink-0 items-center justify-center">
-              <svg className="h-full w-full -rotate-90" viewBox="0 0 100 100">
-                <circle
-                  cx="50"
-                  cy="50"
-                  r="40"
-                  className="stroke-muted"
-                  strokeWidth="8"
-                  fill="none"
-                />
-                <circle
-                  cx="50"
-                  cy="50"
-                  r="40"
-                  className="stroke-rose-500 transition-all duration-1000 ease-out"
-                  strokeWidth="8"
-                  strokeDasharray={circumference}
-                  strokeDashoffset={strokeDashoffset}
-                  strokeLinecap="round"
-                  fill="none"
-                  style={{ filter: 'drop-shadow(0 0 6px rgba(225,29,72,0.6))' }}
-                />
-              </svg>
-              <div className="absolute flex flex-col items-center justify-center text-center">
-                <span className="font-mono tabular-nums text-lg font-bold text-foreground leading-none">{overallStats.rate}%</span>
-                <span className="font-mono text-[8px] font-bold uppercase tracking-wider text-muted-foreground mt-0.5">Verified</span>
-              </div>
-            </div>
-
-            <div className="min-w-0 flex-1 space-y-1">
-              <p className="font-mono text-[9px] font-bold uppercase tracking-wider text-muted-foreground">Cakupan Validasi</p>
-              <h4 className="font-mono tabular-nums text-base font-bold text-foreground">
-                {overallStats.validated} / {overallStats.total} <span className="font-mono text-xs font-normal text-muted-foreground">Asset</span>
-              </h4>
-              <p className="font-mono text-[10px] text-emerald-500 font-semibold flex items-center gap-1">
-                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                <span>{chartLines.length} Region Terhubung</span>
-              </p>
-            </div>
-          </div>
-
           <div className="rounded-xl border border-border/50 bg-muted/15 p-3">
             <svg viewBox="0 0 300 128" className="h-36 w-full overflow-visible" role="img" aria-label="Line chart progress validasi region">
               {[0, 25, 50, 75, 100].map((tick) => {
