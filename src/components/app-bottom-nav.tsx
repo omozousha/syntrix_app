@@ -21,7 +21,7 @@ export function AppBottomNav({ activeTab, onOpenAssets, onOpenHome, onScan }: Ap
         initial={{ y: 80 }}
         animate={{ y: 0 }}
         transition={{ type: 'spring', damping: 25, stiffness: 350 }}
-        className="app-surface gpu-layer relative flex h-16 items-center justify-between overflow-visible rounded-2xl px-6 border border-border/60 bg-slate-900/90 shadow-2xl backdrop-blur-2xl glass-inset"
+        className="app-surface gpu-layer relative flex h-16 items-center justify-between overflow-visible rounded-2xl border border-border/60 px-6 shadow-xl backdrop-blur-2xl"
       >
         {/* Left Tab: Dashboard */}
         <NavItem
@@ -43,15 +43,15 @@ export function AppBottomNav({ activeTab, onOpenAssets, onOpenHome, onScan }: Ap
               triggerHapticFeedback([15, 30, 15]);
               onScan();
             }}
-            className="gpu-layer relative flex h-16 w-16 items-center justify-center rounded-full border-2 border-slate-900 bg-gradient-to-tr from-rose-600 via-rose-500 to-red-500 p-1 shadow-[0_0_25px_rgba(225,29,72,0.5)] active:shadow-none cursor-pointer"
+            className="gpu-layer relative flex h-16 w-16 cursor-pointer items-center justify-center rounded-full border-2 border-background bg-gradient-to-tr from-rose-600 via-rose-500 to-red-500 p-1 shadow-lg shadow-rose-600/30 focus-visible:ring-2 focus-visible:ring-ring/50 active:shadow-none"
             aria-label="Pindai QR"
           >
             <div className="flex h-full w-full items-center justify-center rounded-full bg-gradient-to-tr from-rose-600 to-red-600">
-              <Scan className="h-7 w-7 text-white drop-shadow-xs" />
+              <Scan className="h-7 w-7 text-white drop-shadow-xs" aria-hidden="true" />
             </div>
 
             {/* Ambient Laser Glow Ring */}
-            <div className="absolute -inset-1.5 -z-10 rounded-full bg-rose-500/30 blur-md animate-pulse" />
+            <div className="absolute -inset-1.5 -z-10 rounded-full bg-rose-500/25 blur-md" aria-hidden="true" />
           </motion.button>
         </div>
 

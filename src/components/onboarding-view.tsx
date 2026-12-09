@@ -133,7 +133,7 @@ export function OnboardingView({ onComplete }: OnboardingViewProps) {
     >
       <div className="flex flex-1 flex-col justify-center gap-4">
         {/* Header Hero */}
-        <div className="flex items-center gap-4 rounded-2xl border border-border/60 bg-card p-4 shadow-xs glass-inset">
+        <div className="flex items-center gap-4 rounded-[var(--app-radius-card)] border border-border/60 bg-card p-4 shadow-xs">
           <div className="flex size-14 shrink-0 items-center justify-center rounded-xl bg-gradient-to-tr from-rose-600 to-red-500 shadow-md shadow-rose-600/25">
             <Network className="size-7 text-white" />
           </div>
@@ -142,7 +142,7 @@ export function OnboardingView({ onComplete }: OnboardingViewProps) {
               {hasCorePermissions ? t('onboarding.ready') : t('onboarding.setup')}
             </AppChip>
             <h1 className="mt-1.5 text-lg font-bold tracking-tight text-foreground">{t('onboarding.fieldValidator')}</h1>
-            <p className="font-mono text-[11px] text-muted-foreground leading-relaxed">
+            <p className="font-mono text-xs text-muted-foreground leading-relaxed">
               {t('onboarding.subtitle')}
             </p>
           </div>
@@ -173,7 +173,7 @@ export function OnboardingView({ onComplete }: OnboardingViewProps) {
                 </AppIconTile>
                 <div className="min-w-0">
                   <p className="text-xs font-bold text-foreground">{t(item.titleKey)}</p>
-                  <p className="text-[10px] text-muted-foreground leading-relaxed truncate">{t(item.descriptionKey)}</p>
+                  <p className="text-xs text-muted-foreground leading-relaxed truncate">{t(item.descriptionKey)}</p>
                 </div>
               </motion.div>
             ))}
@@ -260,13 +260,13 @@ function PermissionTile({
         <AppIconTile tone={active ? 'emerald' : 'slate'} size="sm">
           {icon}
         </AppIconTile>
-        <span className={`rounded-full px-2 py-0.5 font-mono text-[8px] font-bold uppercase tracking-wider ${active ? 'bg-emerald-500/10 text-emerald-500 border border-emerald-500/30' : 'bg-muted text-muted-foreground border border-border/60'}`}>
+        <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${active ? 'bg-emerald-500/10 text-emerald-500 border border-emerald-500/30' : 'bg-muted text-muted-foreground border border-border/60'}`}>
           {active ? t('onboarding.permissionActiveStatus') : t('onboarding.permissionPendingStatus')}
         </span>
       </div>
       <div>
         <p className="text-xs font-bold text-foreground">{label}</p>
-        <p className="font-mono text-[9px] text-muted-foreground line-clamp-1">{description}</p>
+        <p className="font-mono text-xs text-muted-foreground line-clamp-1">{description}</p>
       </div>
     </div>
   );

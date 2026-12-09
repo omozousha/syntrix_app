@@ -85,8 +85,13 @@
   }
 
   .app-label {
-    @apply font-mono text-[9px] font-bold uppercase tracking-[0.16em];
+    @apply font-mono text-xs font-semibold;
     color: var(--muted-foreground);
+  }
+
+  /* Small-label size floor: 12px minimum, per the 9.x readability check. */
+  .app-micro {
+    @apply font-mono text-xs font-medium tabular-nums;
   }
 
   .app-title {
@@ -100,15 +105,20 @@
 
   .field-input {
     width: 100%;
-    border-radius: 0.75rem;
+    border-radius: var(--app-radius-control);
     border: 1px solid var(--border);
     background-color: var(--muted);
     padding: 0.625rem 0.875rem;
-    font-size: 0.75rem;
+    font-size: 0.875rem;
     font-weight: 600;
     color: var(--foreground);
     outline: none;
-    transition: all 200ms;
+    transition: border-color 200ms, box-shadow 200ms, background-color 200ms;
+  }
+
+  .field-input:focus-visible {
+    border-color: var(--ring);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 35%, transparent);
   }
 }
 
@@ -151,6 +161,11 @@
     --app-shadow-card: 0 10px 24px -2px rgba(15, 23, 42, 0.05);
     --app-shadow-soft: 0 4px 14px -2px rgba(15, 23, 42, 0.04);
     --app-shadow-inner: inset 0 1px 2px rgba(15, 23, 42, 0.03);
+
+    /* Shape lock: cards 16, controls 12, sheets 28. */
+    --app-radius-card: 1rem;
+    --app-radius-control: 0.75rem;
+    --app-radius-sheet: 1.75rem;
   }
 
   [data-app-theme="dark"],
@@ -189,6 +204,10 @@
     --app-shadow-card: 0 16px 36px -4px rgba(0, 0, 0, 0.45);
     --app-shadow-soft: 0 8px 20px -2px rgba(0, 0, 0, 0.35);
     --app-shadow-inner: inset 0 1px 1px rgba(255, 255, 255, 0.06);
+
+    --app-radius-card: 1rem;
+    --app-radius-control: 0.75rem;
+    --app-radius-sheet: 1.75rem;
   }
 
   html,

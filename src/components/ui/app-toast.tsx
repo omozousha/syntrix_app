@@ -22,7 +22,7 @@ const toneConfig = {
     iconNode: CheckCircle2,
   },
   info: {
-    wrap: 'border-cyan-500/30 bg-slate-900/90 text-slate-100 shadow-slate-950/40',
+    wrap: 'border-border/60 bg-card/95 text-foreground shadow-lg',
     icon: 'text-cyan-400',
     iconNode: Info,
   },
@@ -68,11 +68,11 @@ export function AppToast({
           role="status"
           aria-live="polite"
         >
-          <div className={cx('flex items-center justify-between gap-3 rounded-2xl border p-3.5 shadow-2xl backdrop-blur-2xl glass-inset', config.wrap)}>
+          <div className={cx('flex items-center justify-between gap-3 rounded-[var(--app-radius-card)] border p-3.5 shadow-2xl backdrop-blur-2xl', config.wrap)}>
             <div className="flex min-w-0 items-center gap-3">
               <Icon className={cx('h-5 w-5 shrink-0', config.icon)} />
               <div className="min-w-0">
-                <p className="font-mono text-[9px] font-bold uppercase tracking-wider opacity-80">{title}</p>
+                <p className="text-xs font-medium opacity-80">{title}</p>
                 {description ? <p className="truncate text-xs font-semibold tracking-tight mt-0.5">{description}</p> : null}
               </div>
             </div>

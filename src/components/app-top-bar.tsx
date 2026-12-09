@@ -85,18 +85,16 @@ export function AppTopBar({
 
   return (
     <header className="relative px-3 pb-2 pt-[calc(var(--safe-area-top)+0.25rem)] min-[390px]:px-4">
-      {/* Outer Double-Bezel Container */}
-      <div className="rounded-[1.5rem] border border-border/40 bg-muted/10 p-1 shadow-2xs">
-        <motion.div
-          initial={{ opacity: 0, y: -6 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.18, ease: 'easeOut' }}
-          onClick={() => {
-            triggerHapticFeedback(10);
-            onToggleProfile();
-          }}
-          className="app-surface-compact gpu-layer flex cursor-pointer items-center justify-between gap-3 rounded-2xl border border-border/60 px-3 py-2 glass-inset"
-        >
+      <motion.div
+        initial={{ opacity: 0, y: -6 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.18, ease: 'easeOut' }}
+        onClick={() => {
+          triggerHapticFeedback(10);
+          onToggleProfile();
+        }}
+        className="gpu-layer flex cursor-pointer items-center justify-between gap-3 rounded-[var(--app-radius-card)] border border-border/60 bg-card px-3 py-2.5 transition-colors hover:border-primary/40"
+      >
           <div className="flex min-w-0 items-center gap-3">
             {/* Avatar with Cyber Crimson Glow Ring */}
             <div className="group relative shrink-0 text-left">
@@ -114,10 +112,10 @@ export function AppTopBar({
             <div className="min-w-0 text-left">
               <h1 className="truncate text-sm font-bold tracking-tight text-foreground leading-tight">{getUserName(currentUser)}</h1>
               <div className="mt-1 flex items-center gap-1.5">
-                <span className="max-w-[10rem] truncate rounded-md border border-rose-500/30 bg-rose-500/10 px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase tracking-wider text-rose-500">
+                <span className="max-w-[10rem] truncate rounded-md border border-rose-500/30 bg-rose-500/10 px-1.5 py-0.5 font-mono text-xs font-semibold text-rose-600 dark:text-rose-400">
                   {regionDisplayName}
                 </span>
-                <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-500 shadow-[0_0_6px_rgba(16,185,129,0.8)] animate-pulse" />
+                <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-500" />
               </div>
             </div>
           </div>
@@ -130,20 +128,19 @@ export function AppTopBar({
               triggerHapticFeedback(10);
               onToggleNotification();
             }}
-            className="relative transition-transform active:scale-95"
+            className="relative transition-transform focus-visible:ring-2 focus-visible:ring-ring/50 active:scale-95"
             aria-label="Notifikasi"
           >
-            <AppIconTile size="sm" tone="slate" className="hover:border-rose-500/40 transition-colors">
-              <Bell className="h-4 w-4 text-foreground" />
+            <AppIconTile size="sm" tone="slate" className="transition-colors hover:border-rose-500/40">
+              <Bell className="h-4 w-4 text-foreground" aria-hidden="true" />
             </AppIconTile>
             {notificationUnreadCount > 0 && (
-              <div className="absolute -right-1 -top-1 flex min-h-4 min-w-4 items-center justify-center rounded-full border-2 border-background bg-rose-600 px-1 font-mono text-[8px] font-bold text-white shadow-[0_0_12px_rgba(225,29,72,0.8)] animate-pulse">
+              <div className="absolute -right-1 -top-1 flex min-h-4 min-w-4 items-center justify-center rounded-full border-2 border-background bg-rose-600 px-1 font-mono text-xs font-bold text-white">
                 {notificationUnreadCount > 9 ? '9+' : notificationUnreadCount}
               </div>
             )}
           </button>
         </motion.div>
-      </div>
 
       {/* Profile Slide-down Dropdown */}
       <AnimatePresence>
@@ -162,7 +159,7 @@ export function AppTopBar({
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: -8, scale: 0.96 }}
               transition={{ type: 'spring', damping: 24, stiffness: 350 }}
-              className="absolute left-4 right-4 top-[calc(100%+4px)] z-50 overflow-hidden rounded-2xl border border-border/60 bg-slate-900/95 p-2 shadow-xl backdrop-blur-2xl glass-inset"
+              className="absolute left-4 right-4 top-[calc(100%+4px)] z-50 overflow-hidden rounded-[var(--app-radius-card)] border border-border/60 bg-card/95 p-2 shadow-xl backdrop-blur-2xl"
             >
               <div className="flex flex-col gap-1">
                 {menuItems.map((item) => (

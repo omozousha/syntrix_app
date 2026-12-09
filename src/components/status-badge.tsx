@@ -16,8 +16,8 @@ function StatusBadgeComponent({ type }: { type: BadgeStatus }) {
   };
 
   return (
-    <div className={`flex items-center gap-1.5 px-2.5 py-0.5 font-mono text-[9px] font-bold uppercase tracking-wider rounded-full border ${styles[type]}`}>
-      <span className={`w-1.5 h-1.5 rounded-full ${type === 'optimal' ? 'bg-emerald-500 animate-pulse' : type === 'warning' ? 'bg-amber-500' : 'bg-rose-500'}`} />
+    <div className={`flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-mono text-xs font-semibold ${styles[type]}`}>
+      <span className={`size-1.5 rounded-full ${type === 'optimal' ? 'bg-emerald-500' : type === 'warning' ? 'bg-amber-500' : 'bg-rose-500'}`} aria-hidden="true" />
       <span>{labels[type]}</span>
     </div>
   );

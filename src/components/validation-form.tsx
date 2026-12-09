@@ -546,8 +546,8 @@ function GenericDeviceValidationForm({
           <X className="h-5 w-5 text-slate-800" />
         </button>
         <div className="text-center">
-          <p className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400">FIELD VALIDATION</p>
-          <h2 className="text-base font-black text-slate-900">{config.title}</h2>
+          <p className="text-xs font-semibold text-muted-foreground">FIELD VALIDATION</p>
+          <h2 className="text-base font-semibold text-foreground">{config.title}</h2>
         </div>
         <div className="w-11" />
       </div>
@@ -558,7 +558,7 @@ function GenericDeviceValidationForm({
             <Cpu className="h-6 w-6" />
           </div>
           <div className="min-w-0">
-            <p className="text-[10px] font-black uppercase tracking-widest text-rose-100">{deviceType}</p>
+            <p className="text-xs font-semibold text-rose-100">{deviceType}</p>
             <h3 className="truncate text-lg font-black">{device ? getDeviceName(device) : deviceName}</h3>
             <p className="truncate text-xs font-bold text-rose-100">{config.description}</p>
           </div>
@@ -576,7 +576,7 @@ function GenericDeviceValidationForm({
 
       <div className="space-y-4">
         <section className="rounded-2xl border border-border/60 bg-card p-4 shadow-[var(--app-shadow-soft)]">
-          <p className="mb-3 text-xs font-black uppercase tracking-widest text-slate-400">General Information</p>
+          <p className="mb-3 text-xs font-semibold text-muted-foreground">General Information</p>
           <div className="space-y-3">
             <InputGroup label="Status device">
               <MiniSelect
@@ -617,7 +617,7 @@ function GenericDeviceValidationForm({
 
         {config.fields.length ? (
           <section className="rounded-2xl border border-border/60 bg-card p-4 shadow-[var(--app-shadow-soft)]">
-            <p className="mb-3 text-xs font-black uppercase tracking-widest text-slate-400">Technical Information</p>
+            <p className="mb-3 text-xs font-semibold text-muted-foreground">Technical Information</p>
             <div className="space-y-3">
               {config.fields.map((field) => (
                 <React.Fragment key={field.key}>
@@ -636,7 +636,7 @@ function GenericDeviceValidationForm({
         ) : null}
 
         <section className="rounded-2xl border border-border/60 bg-card p-4 shadow-[var(--app-shadow-soft)]">
-          <p className="mb-3 text-xs font-black uppercase tracking-widest text-slate-400">Evidence</p>
+          <p className="mb-3 text-xs font-semibold text-muted-foreground">Evidence</p>
           <FilePicker
             label={`Foto evidence ${deviceType}`}
             file={photo.file}
@@ -653,7 +653,7 @@ function GenericDeviceValidationForm({
         </section>
 
         <section className="rounded-2xl border border-border/60 bg-card p-4 shadow-[var(--app-shadow-soft)]">
-          <p className="mb-3 text-xs font-black uppercase tracking-widest text-slate-400">Review</p>
+          <p className="mb-3 text-xs font-semibold text-muted-foreground">Review</p>
           <div className="grid grid-cols-2 gap-2">
             <ReviewMetric label="Device type" value={deviceType} />
             <ReviewMetric label="Status" value={general.deviceStatus || '-'} />
@@ -674,7 +674,7 @@ function GenericDeviceValidationForm({
           type="button"
           onClick={handleSubmit}
           disabled={submitting}
-          className="flex w-full items-center justify-center gap-2 rounded-xl bg-rose-600 px-4 py-4 text-xs font-black uppercase tracking-widest text-white shadow-[var(--app-shadow-card)] disabled:opacity-60"
+          className="flex w-full items-center justify-center gap-2 rounded-xl bg-rose-600 px-4 py-4 text-xs font-semibold text-white shadow-[var(--app-shadow-card)] disabled:opacity-60"
         >
           {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileCheck2 className="h-4 w-4" />}
           {submitting ? submitStatus || t('validation.submitting') : t('validation.submitRequest')}
@@ -1283,8 +1283,8 @@ function OdpValidationForm({ deviceName, accessToken, device, pop, onClose, onSu
           <X className="h-5 w-5 text-slate-800" />
         </button>
         <div className="text-center">
-          <p className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400">{t('validation.formTitle')}</p>
-          <h2 className="text-base font-black text-slate-900">{stepTitles[currentStep.key]}</h2>
+          <p className="text-xs font-semibold text-muted-foreground">{t('validation.formTitle')}</p>
+          <h2 className="text-base font-semibold text-foreground">{stepTitles[currentStep.key]}</h2>
         </div>
         <div className="w-11" />
       </div>
@@ -1302,28 +1302,28 @@ function OdpValidationForm({ deviceName, accessToken, device, pop, onClose, onSu
         ))}
       </div>
 
-      <div className="mb-4 rounded-[1.5rem] border border-rose-500/30 bg-rose-500/10 p-1 shadow-2xs">
-        <div className="rounded-[calc(1.5rem-0.25rem)] border border-rose-500/30 bg-gradient-to-tr from-rose-600 to-red-500 p-4 text-white glass-inset">
+      <div className="mb-4 rounded-[var(--app-radius-card)] border border-rose-500/30 bg-gradient-to-tr from-rose-600 to-red-500 p-4 text-white shadow-xs">
+        <div>
           <div className="flex items-center gap-3">
             <div className="flex size-10 items-center justify-center rounded-xl bg-white/15 shrink-0">
               <Cpu className="size-5" />
             </div>
             <div className="min-w-0">
-              <p className="font-mono text-[9px] font-bold uppercase tracking-wider text-rose-100">{t('validation.targetOdp')}</p>
+              <p className="font-mono text-xs font-bold uppercase tracking-wider text-rose-100">{t('validation.targetOdp')}</p>
               <h3 className="truncate text-base font-bold">{device ? getDeviceName(device) : deviceName}</h3>
-              <p className="truncate font-mono text-[10px] text-rose-100">{device ? getDeviceSerial(device) : t('validation.noDevice')}</p>
+              <p className="truncate font-mono text-xs text-rose-100">{device ? getDeviceSerial(device) : t('validation.noDevice')}</p>
             </div>
           </div>
         </div>
       </div>
 
       {!device ? (
-        <div className="rounded-2xl border border-amber-200 bg-amber-50 p-5 shadow-[var(--app-shadow-soft)]">
+        <div className="rounded-2xl border border-amber-500/30 bg-amber-500/10 p-5 shadow-[var(--app-shadow-soft)]">
           <div className="flex gap-3">
-            <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-600" />
+            <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-600 dark:text-amber-400" aria-hidden="true" />
             <div>
-              <p className="text-sm font-black text-amber-900">{t('validation.notFound')}</p>
-              <p className="mt-2 text-xs font-bold leading-relaxed text-amber-800">
+              <p className="text-sm font-semibold text-amber-700 dark:text-amber-300">{t('validation.notFound')}</p>
+              <p className="mt-2 text-xs font-medium leading-relaxed text-amber-700/80 dark:text-amber-300/80">
                 {t('validation.notFoundDescription')}
               </p>
             </div>
@@ -1331,7 +1331,7 @@ function OdpValidationForm({ deviceName, accessToken, device, pop, onClose, onSu
           <button
             type="button"
             onClick={requestClose}
-            className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-amber-600 py-4 text-xs font-black uppercase tracking-widest text-white"
+            className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-amber-600 py-4 text-xs font-semibold text-white"
           >
             <ArrowLeft className="h-4 w-4" />
             {t('regionMismatch.back')}
@@ -1404,13 +1404,13 @@ function OdpValidationForm({ deviceName, accessToken, device, pop, onClose, onSu
                 <div className="mb-3 flex items-center justify-between gap-3">
                   <div>
                     <p className="app-label">{t('validation.coordinates')}</p>
-                    <p className="mt-1 text-[10px] font-bold text-slate-400">{t('validation.coordinatesDescription')}</p>
+                    <p className="mt-1 text-xs font-bold text-muted-foreground">{t('validation.coordinatesDescription')}</p>
                   </div>
                   <button
                     type="button"
                     disabled={locating}
                     onClick={() => void useCurrentLocation()}
-                    className="flex shrink-0 items-center gap-2 rounded-xl bg-rose-600 px-3 py-2 text-[10px] font-black uppercase tracking-widest text-white disabled:opacity-70"
+                    className="flex shrink-0 items-center gap-2 rounded-xl bg-rose-600 px-3 py-2 text-xs font-semibold text-white disabled:opacity-70"
                   >
                     {locating ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <LocateFixed className="h-3.5 w-3.5" />}
                     {t('validation.currentLocation')}
@@ -1482,7 +1482,7 @@ function OdpValidationForm({ deviceName, accessToken, device, pop, onClose, onSu
                           key={option}
                           type="button"
                           onClick={() => updateCondition(item.key, { condition: option })}
-                          className={`rounded-xl border px-3 py-3 text-[10px] font-black uppercase tracking-widest ${draft.condition === option ? 'border-rose-600 bg-rose-600 text-white' : 'border-slate-200 bg-white text-slate-500'}`}
+                          className={`rounded-xl border px-3 py-3 text-xs font-semibold ${draft.condition === option ? 'border-rose-600 bg-rose-600 text-white' : 'border-border bg-card text-muted-foreground'}`}
                         >
                           {option}
                         </button>
@@ -1528,8 +1528,8 @@ function OdpValidationForm({ deviceName, accessToken, device, pop, onClose, onSu
                 return (
                   <div key={portIndex} className="rounded-xl border border-border/60 bg-card p-4 shadow-[var(--app-shadow-soft)]">
                     <div className="mb-3 flex items-center justify-between">
-                      <p className="text-sm font-black text-slate-900">Port #{portIndex}</p>
-                      <span className="rounded-full bg-slate-100 px-2 py-1 text-[9px] font-black uppercase text-slate-500">{draft.status}</span>
+                      <p className="text-sm font-semibold text-foreground">Port #{portIndex}</p>
+                      <span className="rounded-full bg-muted px-2 py-1 text-xs font-semibold text-muted-foreground">{draft.status}</span>
                     </div>
                     <div className="grid grid-cols-2 gap-3">
                       <MiniSelect value={draft.status} onChange={(value) => updatePort(portIndex, { status: value })} placeholder="Status" options={PORT_STATUSES.map((status) => ({ value: status, label: status }))} />
@@ -1564,8 +1564,8 @@ function OdpValidationForm({ deviceName, accessToken, device, pop, onClose, onSu
                 <div className="flex items-center gap-3">
                   <FileCheck2 className="h-5 w-5 text-rose-500" />
                   <div>
-                    <p className="text-sm font-black text-slate-900">{t('validation.reviewSubmit')}</p>
-                    <p className="text-xs font-bold text-slate-400">{issues.length ? t('validation.issueRemaining', { count: issues.length }) : t('validation.readyApproval')}</p>
+                    <p className="text-sm font-semibold text-foreground">{t('validation.reviewSubmit')}</p>
+                    <p className="text-xs font-bold text-muted-foreground">{issues.length ? t('validation.issueRemaining', { count: issues.length }) : t('validation.readyApproval')}</p>
                   </div>
                 </div>
                 <div className="mt-4 grid grid-cols-2 gap-2">
@@ -1596,7 +1596,7 @@ function OdpValidationForm({ deviceName, accessToken, device, pop, onClose, onSu
         <button
           type="button"
           onClick={activeIndex === 0 ? requestClose : goBack}
-          className="flex items-center justify-center gap-2 rounded-xl border border-border/60 bg-card py-4 text-xs font-black uppercase tracking-widest text-slate-600 shadow-[var(--app-shadow-card)]"
+          className="flex items-center justify-center gap-2 rounded-xl border border-border/60 bg-card py-4 text-xs font-semibold text-muted-foreground shadow-[var(--app-shadow-card)]"
         >
           {activeIndex === 0 ? <ArrowLeft className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}
           {activeIndex === 0 ? t('validation.back') : t('validation.previous')}
@@ -1606,13 +1606,13 @@ function OdpValidationForm({ deviceName, accessToken, device, pop, onClose, onSu
             type="button"
             disabled={submitting}
             onClick={handleSubmit}
-            className="flex items-center justify-center gap-2 rounded-xl bg-rose-600 py-4 text-xs font-black uppercase tracking-widest text-white shadow-[var(--app-shadow-card)] disabled:opacity-70"
+            className="flex items-center justify-center gap-2 rounded-xl bg-rose-600 py-4 text-xs font-semibold text-white shadow-[var(--app-shadow-card)] disabled:opacity-70"
           >
             {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}
             {t('validation.submit')}
           </button>
         ) : (
-          <button type="button" onClick={goNext} className="flex items-center justify-center gap-2 rounded-xl bg-rose-600 py-4 text-xs font-black uppercase tracking-widest text-white shadow-[var(--app-shadow-card)]">
+          <button type="button" onClick={goNext} className="flex items-center justify-center gap-2 rounded-xl bg-rose-600 py-4 text-xs font-semibold text-white shadow-[var(--app-shadow-card)]">
             {t('validation.next')}
             <ChevronRight className="h-4 w-4" />
           </button>
@@ -1621,26 +1621,26 @@ function OdpValidationForm({ deviceName, accessToken, device, pop, onClose, onSu
 
       {closeConfirmOpen ? (
         <div className="fixed inset-0 z-[190] flex items-center justify-center bg-slate-950/40 px-6 backdrop-blur-sm" role="dialog" aria-modal="true">
-          <div className="w-full max-w-sm rounded-[2rem] border border-white/80 bg-[#F4F7FF]/95 p-5 text-center shadow-2xl">
-            <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-[1.35rem] border border-amber-100 bg-amber-50 text-amber-600">
-              <AlertTriangle className="h-7 w-7" />
+          <div className="w-full max-w-sm rounded-[var(--app-radius-sheet)] border border-border/60 bg-card p-5 text-center shadow-2xl">
+            <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-[var(--app-radius-card)] border border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-400">
+              <AlertTriangle className="h-7 w-7" aria-hidden="true" />
             </div>
-            <h3 className="text-lg font-black tracking-tight text-slate-950">Keluar dari form validasi?</h3>
-            <p className="mt-2 text-sm font-bold leading-relaxed text-slate-600">
+            <h3 className="text-lg font-semibold tracking-tight text-foreground">Keluar dari form validasi?</h3>
+            <p className="mt-2 text-sm font-bold leading-relaxed text-muted-foreground">
               Progress form tersimpan sebagai draft lokal di perangkat ini, tetapi validasi belum dikirim sebelum kamu menekan Submit.
             </p>
             <div className="mt-5 grid grid-cols-1 gap-2">
               <button
                 type="button"
                 onClick={() => setCloseConfirmOpen(false)}
-                className="rounded-xl bg-rose-600 px-4 py-4 text-xs font-black uppercase tracking-[0.18em] text-white shadow-[var(--app-shadow-card)]"
+                className="rounded-xl bg-rose-600 px-4 py-4 text-xs font-semibold text-white shadow-[var(--app-shadow-card)]"
               >
                 Lanjutkan Validasi
               </button>
               <button
                 type="button"
                 onClick={confirmClose}
-                className="rounded-xl border border-border/60 bg-card px-4 py-4 text-xs font-black uppercase tracking-[0.18em] text-slate-600 shadow-[var(--app-shadow-soft)]"
+                className="rounded-xl border border-border/60 bg-card px-4 py-4 text-xs font-semibold text-muted-foreground shadow-[var(--app-shadow-soft)]"
               >
                 Keluar Form
               </button>

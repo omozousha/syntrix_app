@@ -66,10 +66,10 @@ export function DashboardHomeView({
       <section className="space-y-3.5">
         <div className="flex items-center justify-between gap-3 px-1">
           <div>
-            <h2 className="flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">
-              <Network className="size-3.5 text-rose-500" /> {t('dashboard.scopeSummary')}
+            <h2 className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
+              <Network className="size-4 text-rose-500" aria-hidden="true" /> {t('dashboard.scopeSummary')}
             </h2>
-            <p className="mt-0.5 font-mono text-[10px] text-muted-foreground">
+            <p className="mt-0.5 font-mono text-xs text-muted-foreground">
               {t('dashboard.lastSync')}: {isDataLoading ? t('dashboard.loadingBackend') : lastScopeSyncLabel}{showSyncTimezone ? ' WIB' : ''}
             </p>
           </div>
@@ -84,31 +84,27 @@ export function DashboardHomeView({
           <MetricCard label={t('dashboard.validated')} value={totalValidated} unit="Asset" icon={CheckCircle2} />
         </div>
 
-        {/* My Submissions Banner Button (Double-Bezel) */}
-        <div className="rounded-[1.5rem] border border-border/40 bg-muted/10 p-1 shadow-2xs">
-          <button
-            type="button"
-            onClick={onOpenValidationHistory}
-            className="w-full rounded-[calc(1.5rem-0.25rem)] border border-border/60 bg-card p-3.5 text-left shadow-xs glass-inset active:scale-[0.98] transition-all hover:border-rose-500/40"
-          >
-            <div className="flex items-center gap-3">
-              <div className="flex size-10 items-center justify-center rounded-xl bg-rose-500/10 text-rose-500 border border-rose-500/20 shrink-0">
-                <ClipboardCheck className="size-5" />
-              </div>
-              <div className="min-w-0 flex-1">
-                <p className="font-mono text-[9px] font-bold uppercase tracking-wider text-muted-foreground">{t('dashboard.mySubmissions')}</p>
-                <p className="font-mono tabular-nums text-base font-bold text-foreground leading-tight">{validatorSubmittedTotal} <span className="text-xs font-normal text-muted-foreground">Asset</span></p>
-              </div>
-              <div className="text-right shrink-0">
-                <p className="font-mono text-[8px] font-bold uppercase tracking-wider text-muted-foreground">{t('dashboard.lastSubmit')}</p>
-                <p className="font-mono text-[10px] font-semibold text-rose-500 dark:text-rose-400 truncate max-w-[7rem]">
-                  {formatRelativeDate(validatorLastSubmittedAt)}
-                </p>
-              </div>
-              <ChevronRight className="size-4 text-muted-foreground/40 shrink-0" />
-            </div>
-          </button>
-        </div>
+        {/* My Submissions banner */}
+        <button
+          type="button"
+          onClick={onOpenValidationHistory}
+          className="flex w-full items-center gap-3 rounded-[var(--app-radius-card)] border border-border/60 bg-card p-3.5 text-left transition-[border-color,background-color] duration-200 hover:border-rose-500/40 active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-ring/50 motion-reduce:transform-none"
+        >
+          <div className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-rose-500/20 bg-rose-500/10 text-rose-500">
+            <ClipboardCheck className="size-5" aria-hidden="true" />
+          </div>
+          <div className="min-w-0 flex-1">
+            <p className="text-xs font-medium text-muted-foreground">{t('dashboard.mySubmissions')}</p>
+            <p className="font-mono text-base font-semibold leading-tight tabular-nums text-foreground">{validatorSubmittedTotal} <span className="text-xs font-normal text-muted-foreground">Asset</span></p>
+          </div>
+          <div className="shrink-0 text-right">
+            <p className="text-xs font-medium text-muted-foreground">{t('dashboard.lastSubmit')}</p>
+            <p className="max-w-[7rem] truncate font-mono text-xs font-semibold text-rose-500 dark:text-rose-400">
+              {formatRelativeDate(validatorLastSubmittedAt)}
+            </p>
+          </div>
+          <ChevronRight className="size-4 shrink-0 text-muted-foreground/40" aria-hidden="true" />
+        </button>
 
         {dataError ? (
           <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-xs font-medium text-rose-600 dark:text-rose-400">

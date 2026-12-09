@@ -1286,8 +1286,8 @@ const FiberValidationApp = () => {
                   animate={{ opacity: 1, y: 0 }}
                   className="px-3 pt-2 text-center"
                 >
-                  <div className="inline-flex items-center gap-2 rounded-full border border-amber-500/40 bg-amber-500/10 px-3 py-1 font-mono text-[9px] font-bold uppercase tracking-wider text-amber-500 shadow-sm glass-inset">
-                    <span className="h-1.5 w-1.5 rounded-full bg-amber-500 animate-pulse" />
+                  <div className="inline-flex items-center gap-2 rounded-full border border-amber-500/40 bg-amber-500/10 px-3 py-1 font-mono text-xs font-semibold text-amber-600 shadow-sm dark:text-amber-400">
+                    <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
                     <span>
                       {isOfflineMode ? 'Modus Offline Lapangan' : 'Antrean Validasi Offline'}
                       {offlineQueueCount > 0 ? ` (${offlineQueueCount} Tersimpan)` : ''}
@@ -1495,19 +1495,19 @@ const FiberValidationApp = () => {
       />
       {validationBackConfirmOpen ? (
         <div className="fixed inset-0 z-[190] flex items-center justify-center bg-slate-950/40 px-6 backdrop-blur-sm" role="dialog" aria-modal="true">
-          <div className="w-full max-w-sm rounded-[2rem] border border-white/80 bg-[#F4F7FF]/95 p-5 text-center shadow-2xl">
-            <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-[1.35rem] border border-amber-100 bg-amber-50 text-amber-600">
-              <AlertTriangle className="h-7 w-7" />
+          <div className="w-full max-w-sm rounded-[var(--app-radius-sheet)] border border-border/60 bg-card p-5 text-center shadow-2xl">
+            <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-[var(--app-radius-card)] border border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-400">
+              <AlertTriangle className="h-7 w-7" aria-hidden="true" />
             </div>
-            <h3 className="text-lg font-black tracking-tight text-slate-950">Keluar dari form validasi?</h3>
-            <p className="mt-2 text-sm font-bold leading-relaxed text-slate-600">
+            <h3 className="text-lg font-semibold tracking-tight text-foreground">Keluar dari form validasi?</h3>
+            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
               Progress form tersimpan sebagai draft lokal di perangkat ini, tetapi validasi belum dikirim sebelum kamu menekan Submit.
             </p>
             <div className="mt-5 grid grid-cols-1 gap-2">
               <button
                 type="button"
                 onClick={() => setValidationBackConfirmOpen(false)}
-                className="rounded-[var(--app-radius-control)] bg-blue-600 px-4 py-4 text-xs font-black uppercase tracking-[0.18em] text-white shadow-[var(--app-shadow-card)]"
+                className="rounded-[var(--app-radius-control)] bg-rose-600 px-4 py-3.5 text-sm font-semibold text-white shadow-xs transition-[background-color,transform] active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-ring/50"
               >
                 Lanjutkan Validasi
               </button>
@@ -1518,7 +1518,7 @@ const FiberValidationApp = () => {
                   setCurrentView(selectedDevice ? 'detail' : 'main');
                   setScannedResult(null);
                 }}
-                className="rounded-[var(--app-radius-control)] border border-slate-200 bg-white px-4 py-4 text-xs font-black uppercase tracking-[0.18em] text-slate-600 shadow-[var(--app-shadow-soft)]"
+                className="rounded-[var(--app-radius-control)] border border-border/60 bg-card px-4 py-3.5 text-sm font-medium text-muted-foreground shadow-xs transition-[background-color,transform] hover:bg-muted/40 active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-ring/50"
               >
                 Keluar Form
               </button>

@@ -20,7 +20,7 @@ export function AppCard({
   as?: 'div' | 'section';
 }) {
   return (
-    <Component className={cx('app-surface rounded-[var(--app-radius-card)] p-4 sm:p-5 glass-inset', className)}>
+    <Component className={cx('app-surface rounded-[var(--app-radius-card)] p-4 sm:p-5', className)}>
       {children}
     </Component>
   );
@@ -97,7 +97,7 @@ export function SecondaryScreenHeader({
 }) {
   const { t } = useLocale();
   return (
-    <div className={cx('app-secondary-header sticky top-0 z-40 -mx-1 flex items-center gap-3 rounded-2xl bg-slate-900/80 px-2 py-2.5 backdrop-blur-xl border border-white/10 shadow-sm', className)}>
+    <div className={cx('app-secondary-header sticky top-0 z-40 -mx-1 flex items-center gap-3 rounded-2xl border border-border/60 bg-card/90 px-2 py-2.5 shadow-xs backdrop-blur-xl', className)}>
       <AppButton
         type="button"
         tone="ghost"
@@ -109,8 +109,8 @@ export function SecondaryScreenHeader({
       </AppButton>
       <div className="min-w-0">
         {eyebrow ? <p className="app-label">{eyebrow}</p> : null}
-        <h2 className="truncate text-base font-bold tracking-tight text-slate-900 dark:text-slate-100">{title}</h2>
-        {description ? <p className="truncate font-mono text-[10px] text-slate-400">{description}</p> : null}
+        <h2 className="truncate text-base font-bold tracking-tight text-foreground">{title}</h2>
+        {description ? <p className="truncate font-mono text-xs text-muted-foreground">{description}</p> : null}
       </div>
     </div>
   );
@@ -138,7 +138,7 @@ export function AppChip({
   return (
     <span
       className={cx(
-        'inline-flex items-center rounded-full border px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-wider transition-all',
+        'inline-flex items-center rounded-full border px-3 py-1 font-mono text-xs font-semibold transition-[color,background-color,border-color,box-shadow]',
         active ? activeClass[tone] : 'border-border/60 bg-muted/20 text-muted-foreground hover:bg-muted/40',
         className
       )}
@@ -171,7 +171,7 @@ export function AppButton({
       type="button"
       {...props}
       className={cx(
-        'inline-flex items-center justify-center gap-2 rounded-xl px-4 py-3 text-xs font-semibold tracking-wide transition-all duration-200 disabled:pointer-events-none disabled:opacity-50',
+        'inline-flex items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold transition-[color,background-color,border-color,box-shadow,transform] duration-200 disabled:pointer-events-none disabled:opacity-50',
         toneClass[tone],
         fullWidth && 'w-full',
         className
@@ -197,13 +197,13 @@ export function AppField({
 }) {
   return (
     <div className={cx('space-y-1.5', className)}>
-      <label className="font-mono text-[10px] font-bold uppercase tracking-wider text-muted-foreground">{label}</label>
+      <label className="text-xs font-medium text-muted-foreground">{label}</label>
       <div className="relative">
         {icon ? <div className="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground">{icon}</div> : null}
         <input
           {...props}
           className={cx(
-            'w-full rounded-xl border border-border/60 bg-card py-3 pr-4 text-xs font-semibold text-foreground shadow-xs outline-none transition-all placeholder:text-muted-foreground focus:border-rose-500/50 focus:ring-2 focus:ring-rose-500/20 disabled:opacity-50',
+            'w-full rounded-xl border border-border/60 bg-card py-3 pr-4 text-sm font-medium text-foreground shadow-xs outline-none transition-[border-color,box-shadow,background-color] placeholder:text-muted-foreground focus:border-ring focus:ring-2 focus:ring-ring/20 disabled:opacity-50',
             icon ? 'pl-11' : 'pl-4',
             endAdornment && 'pr-11',
             inputClassName
@@ -257,9 +257,9 @@ export function BottomSheet({
         animate={{ y: 0, opacity: 1 }}
         exit={{ y: 60, opacity: 0 }}
         transition={{ type: 'spring', damping: 25, stiffness: 350 }}
-        className="relative w-full rounded-t-3xl border-t border-border/60 bg-slate-900 p-5 shadow-2xl space-y-4"
+        className="relative w-full rounded-t-3xl border-t border-border/60 bg-card p-5 shadow-2xl space-y-4"
       >
-        <div className="mx-auto h-1.5 w-10 rounded-full bg-slate-700" />
+        <div className="mx-auto h-1.5 w-10 rounded-full bg-muted-foreground/30" />
         <div className="flex items-center justify-between gap-4 border-b border-border/40 pb-3">
           <div className="min-w-0">
             <p className="app-label">{eyebrow}</p>

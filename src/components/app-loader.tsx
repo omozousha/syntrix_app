@@ -41,8 +41,8 @@ export function AppLoader({
       </div>
       <div className={variant === 'inline' ? 'min-w-0' : undefined}>
         <p className={cx(
-          'font-mono font-bold uppercase tracking-wider text-muted-foreground',
-          variant === 'inline' ? 'text-[9px]' : 'text-xs'
+          'font-mono font-bold  text-muted-foreground',
+          variant === 'inline' ? 'text-xs' : 'text-xs'
         )}>
           {label}
         </p>
@@ -58,8 +58,8 @@ export function AppLoader({
   if (variant === 'screen') {
     return (
       <div className="app-shell relative z-10 mx-auto flex min-h-[100dvh] items-center justify-center px-6">
-        <div className="rounded-[1.5rem] border border-border/40 bg-muted/10 p-1 shadow-2xs">
-          <div className="rounded-[calc(1.5rem-0.25rem)] border border-border/60 bg-card p-6 shadow-sm glass-inset">
+        <div className="rounded-[var(--app-radius-card)] border border-border/40 bg-muted/10 p-1 shadow-2xs">
+          <div className="rounded-[var(--app-radius-card)] border border-border/60 bg-card p-6 shadow-sm">
             {content}
           </div>
         </div>
@@ -68,8 +68,8 @@ export function AppLoader({
   }
 
   return (
-    <div className="rounded-[1.5rem] border border-border/40 bg-muted/10 p-1 shadow-2xs">
-      <div className="rounded-[calc(1.5rem-0.25rem)] border border-border/60 bg-card p-5 shadow-xs glass-inset">
+    <div className="rounded-[var(--app-radius-card)] border border-border/40 bg-muted/10 p-1 shadow-2xs">
+      <div className="rounded-[var(--app-radius-card)] border border-border/60 bg-card p-5 shadow-xs">
         {content}
       </div>
     </div>

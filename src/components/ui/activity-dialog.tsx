@@ -82,7 +82,7 @@ export function ActivityDialog({
             animate={{ y: 0, scale: 1, opacity: 1 }}
             exit={{ y: 20, scale: 0.95, opacity: 0 }}
             transition={{ type: 'spring', damping: 25, stiffness: 350 }}
-            className="relative w-full max-w-sm rounded-[2rem] border border-border/60 bg-slate-900/95 p-6 text-center shadow-2xl glass-inset"
+            className="relative w-full max-w-sm rounded-[var(--app-radius-sheet)] border border-border/60 bg-card p-6 text-center shadow-2xl"
           >
             {canClose ? (
               <button
@@ -103,7 +103,7 @@ export function ActivityDialog({
             </h3>
             {description ? <p className="mt-2 text-xs leading-relaxed text-muted-foreground">{description}</p> : null}
             {detail ? (
-              <div className="mt-4 rounded-xl border border-border/60 bg-muted/20 p-3 text-left font-mono text-[11px] leading-relaxed text-foreground">
+              <div className="mt-4 rounded-xl border border-border/60 bg-muted/20 p-3 text-left font-mono text-xs leading-relaxed text-foreground">
                 {detail}
               </div>
             ) : null}

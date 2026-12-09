@@ -100,7 +100,7 @@ Dipetakan ke nama Tailwind lewat `@theme` (`index.css:9–11`).
 Aturan:
 
 - `body` memakai `@apply font-sans antialiased`.
-- Semua teks kecil/label memakai class `.app-label` — `font-mono text-[9px] font-bold uppercase tracking-[0.16em]`, warna `var(--muted-foreground)`.
+- Semua teks kecil/label memakai class `.app-label` — `font-mono text-xs font-semibold`, warna `var(--muted-foreground)`. Ukuran huruf minimal 12px di seluruh app (kecuali overlay kamera, §8).
 - Semua angka teknis (ID, port, koordinat, persentase, jarak) wajib memakai `tabular-nums`; tersedia lewat class `.tech-data` (`font-mono tabular-nums tracking-tight leading-none font-semibold`).
 - Judul memakai `.app-title` (`font-bold tracking-tight`, warna `var(--foreground)`).
 
@@ -126,14 +126,14 @@ Aturan:
 
 | Class | Definisi | Pemakaian |
 |---|---|---|
-| `.glass-inset` | `box-shadow: inset 0 1px 0 rgba(255,255,255,0.12), inset 0 -1px 0 rgba(0,0,0,0.15)` | **40 — paling dominan** |
+| `.glass-inset` | `box-shadow: inset 0 1px 0 rgba(255,255,255,0.12), inset 0 -1px 0 rgba(0,0,0,0.15)` | **0 — dihapus dari komponen** (2026-12-09) |
 | `.app-surface` | `background: var(--card); border: 1px solid var(--border); box-shadow: var(--shadow-xs)` | 12 |
 | `.app-surface-compact` | Sama, tapi `var(--shadow-2xs)` | 1 |
 | `.glass-card` | `background: var(--card); border: 1px solid var(--border); box-shadow: var(--shadow-xs); backdrop-filter: blur(16px)` | **0 — belum dipakai** |
 | `.bezel-outer` | `border` + `background: var(--muted)` + `border-radius: 1.75rem` + `padding: .35rem` | **0 — belum dipakai** |
 | `.bezel-inner` | `border` + `background: var(--card)` + `border-radius: 1.4rem` + `shadow-xs` | **0 — belum dipakai** |
 
-Pola permukaan standar saat ini: **`.app-surface` + `.glass-inset`**. Untuk Double-Bezel di app, pasangan `.bezel-outer` > `.bezel-inner` sudah tersedia (radius dalam = `1.75rem − 0.35rem = 1.4rem`, konsisten dengan rumus frontend) tetapi belum dipakai — pakai ini untuk pekerjaan baru agar tidak mengulang nilai arbitrer.
+Pola permukaan standar saat ini: **satu permukaan** — `.app-surface` atau `bg-card` + border token, tanpa `.glass-inset` (untuk overlay, pakai `backdrop-blur` + `bg-card/95`). Untuk Double-Bezel di app, pasangan `.bezel-outer` > `.bezel-inner` sudah tersedia (radius dalam = `1.75rem − 0.35rem = 1.4rem`) tetapi belum dipakai. Shape lock: card `var(--app-radius-card)` = 1rem, kontrol `var(--app-radius-control)` = 0.75rem, sheet `var(--app-radius-sheet)` = 1.75rem.
 
 ### 6.3 Form
 
@@ -202,7 +202,7 @@ Sebelum menyerahkan pekerjaan visual di `syntrix_app`:
 3. **Dark mode** — diperiksa di kedua tema; ingat `dark:` butuh ancestor `[data-app-theme="dark"]`. **Kecuali** overlay kamera (§8) yang selalu gelap netral.
 4. **Reduced motion** — animasi baru tidak melawan aturan `prefers-reduced-motion` global.
 5. **Performa** — elemen beranimasi/sering berubah memakai `.gpu-layer`.
-6. **Data teknis** — angka memakai `tabular-nums`, label memakai `.app-label`.
+6. **Data teknis** — angka memakai `tabular-nums`, label memakai `.app-label` (12px).
 7. **Divergensi** — jika markup diambil dari frontend, sudah dicek terhadap §7.
 8. **Build** — `npm run build` lolos; `npm run build:apk` jika perubahan menyentuh komponen native/Capacitor.
 

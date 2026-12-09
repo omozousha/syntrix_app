@@ -204,10 +204,10 @@ export function ProfileView({ accessToken, currentUser, regionDisplayName, onPro
             <h3 className="truncate text-xl font-bold tracking-tight text-foreground">{getUserName(currentUser)}</h3>
             <p className="truncate text-xs font-semibold text-muted-foreground">{getUserEmail(currentUser)}</p>
             <div className="flex flex-wrap items-center gap-2 pt-1">
-              <span className="rounded-full border border-rose-500/30 bg-rose-500/10 px-2.5 py-0.5 font-mono text-[9px] font-bold uppercase tracking-wider text-rose-500">
+              <span className="rounded-full border border-rose-500/30 bg-rose-500/10 px-2.5 py-0.5 text-xs font-medium text-rose-500">
                 {getUserRoleLabel(currentUser)}
               </span>
-              <span className="rounded-full border border-border/60 bg-muted/30 px-2.5 py-0.5 font-mono text-[9px] font-bold uppercase tracking-wider text-muted-foreground">
+              <span className="rounded-full border border-border/60 bg-muted/30 px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
                 {resolvedRegionName}
               </span>
             </div>
@@ -226,7 +226,7 @@ export function ProfileView({ accessToken, currentUser, regionDisplayName, onPro
             onClick={() => fileInputRef.current?.click()}
             disabled={isSaving}
             tone="secondary"
-            className="rounded-xl px-3 py-2.5 text-[10px]"
+            className="rounded-xl px-3 py-2.5 text-xs"
           >
             <Camera className="h-4 w-4" />
             {t('profile.avatar')}
@@ -236,7 +236,7 @@ export function ProfileView({ accessToken, currentUser, regionDisplayName, onPro
             onClick={() => void removeAvatar()}
             disabled={isSaving || (!avatarAttachmentId && !selectedFile)}
             tone="danger"
-            className="rounded-xl px-3 py-2.5 text-[10px]"
+            className="rounded-xl px-3 py-2.5 text-xs"
           >
             <Trash2 className="h-4 w-4" />
             {t('profile.deleteAvatar')}
@@ -274,21 +274,21 @@ export function ProfileView({ accessToken, currentUser, regionDisplayName, onPro
       </AppCard>
 
       <div className="grid grid-cols-2 gap-3">
-        <div className="rounded-[1.25rem] border border-border/40 bg-muted/10 p-1 shadow-2xs">
-          <div className="rounded-[calc(1.25rem-0.25rem)] border border-border/60 bg-card p-4 glass-inset">
+        <div className="rounded-[var(--app-radius-card)] border border-border/40 bg-muted/10 p-1 shadow-2xs">
+          <div className="rounded-[var(--app-radius-card)] border border-border/60 bg-card p-4">
             <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-500 border border-emerald-500/20">
               <CheckCircle2 className="h-5 w-5" />
             </div>
-            <p className="font-mono text-[9px] font-bold uppercase tracking-wider text-muted-foreground">{t('profile.validationDone')}</p>
+            <p className="text-xs font-medium text-muted-foreground">{t('profile.validationDone')}</p>
             <p className="mt-1 font-mono tabular-nums text-2xl font-bold tracking-tight text-foreground">{validatedCount}</p>
           </div>
         </div>
-        <div className="rounded-[1.25rem] border border-border/40 bg-muted/10 p-1 shadow-2xs">
-          <div className="rounded-[calc(1.25rem-0.25rem)] border border-border/60 bg-card p-4 glass-inset">
+        <div className="rounded-[var(--app-radius-card)] border border-border/40 bg-muted/10 p-1 shadow-2xs">
+          <div className="rounded-[var(--app-radius-card)] border border-border/60 bg-card p-4">
             <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-xl bg-rose-500/10 text-rose-500 border border-rose-500/20">
               <UserRound className="h-5 w-5" />
             </div>
-            <p className="font-mono text-[9px] font-bold uppercase tracking-wider text-muted-foreground">{t('profile.role')}</p>
+            <p className="text-xs font-medium text-muted-foreground">{t('profile.role')}</p>
             <p className="mt-1 truncate text-lg font-bold tracking-tight text-foreground">{getUserRoleLabel(currentUser)}</p>
           </div>
         </div>
@@ -308,7 +308,7 @@ export function ProfileView({ accessToken, currentUser, regionDisplayName, onPro
                 <item.icon className="h-5 w-5" />
               </div>
               <div className="min-w-0">
-                <p className="font-mono text-[9px] font-bold uppercase tracking-wider text-muted-foreground">{item.label}</p>
+                <p className="text-xs font-medium text-muted-foreground">{item.label}</p>
                 <p className="mt-0.5 break-all text-sm font-semibold text-foreground">{item.value}</p>
               </div>
             </div>
@@ -335,7 +335,7 @@ export function ProfileView({ accessToken, currentUser, regionDisplayName, onPro
             triggerHapticFeedback(10);
             showDialog('info', 'Status Keamanan Sesi', 'Sesi validator Anda aktif dan terenkripsi aman secara otomatis oleh sistem Syntrix.');
           }}
-          className="mt-3.5 flex w-full items-center justify-center gap-2 rounded-xl border border-border/60 bg-muted/20 py-2.5 font-mono text-[10px] font-bold uppercase tracking-wider text-foreground hover:bg-muted/40 active:scale-[0.98] transition-all"
+          className="mt-3.5 flex w-full items-center justify-center gap-2 rounded-xl border border-border/60 bg-muted/20 py-2.5 text-sm font-medium text-foreground transition-[background-color,transform] hover:bg-muted/40 active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-ring/50"
         >
           <ShieldCheck className="h-4 w-4 text-emerald-500" />
           <span>Cek Status Keamanan</span>

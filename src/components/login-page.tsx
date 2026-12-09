@@ -101,7 +101,7 @@ export function LoginPage({ authError, onLogin }: LoginPageProps) {
 
           <div>
             <h1 className="text-2xl font-bold tracking-tight text-foreground">SYNTRIX-ONE</h1>
-            <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground mt-0.5">
+            <p className="font-mono text-xs text-muted-foreground mt-0.5">
               Mobile Validator Workspace
             </p>
           </div>
@@ -112,15 +112,15 @@ export function LoginPage({ authError, onLogin }: LoginPageProps) {
           initial={{ y: 20, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
           transition={{ type: 'spring', damping: 24, stiffness: 300, delay: 0.1 }}
-          className="rounded-[2rem] border border-border/40 bg-muted/10 p-2 shadow-xs"
+          className="rounded-[var(--app-radius-sheet)] border border-border/40 bg-muted/10 p-2 shadow-xs"
         >
-          <div className="rounded-[calc(2rem-0.5rem)] border border-border/60 bg-card p-6 shadow-sm glass-inset space-y-5">
+          <div className="space-y-5 rounded-[var(--app-radius-card)] border border-border/60 bg-card p-6 shadow-sm">
             <div className="border-b border-border/40 pb-3">
               <div className="flex items-center gap-2">
                 <ShieldCheck className="size-4 text-rose-500" />
                 <h2 className="text-sm font-bold text-foreground">Masuk ke Akun Validator</h2>
               </div>
-              <p className="font-mono text-[10px] text-muted-foreground mt-0.5">
+              <p className="font-mono text-xs text-muted-foreground mt-0.5">
                 Gunakan kredensial akun validator region Anda.
               </p>
             </div>

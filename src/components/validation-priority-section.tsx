@@ -165,13 +165,13 @@ export function ValidationPrioritySection({ devices, validatorHistory = [], onOp
       <div className="flex flex-col gap-3 px-1">
         <div className="flex items-center justify-between">
           <div>
-            <h2 className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">{t('validation.priority')}</h2>
-            <p className="font-mono text-[9px] text-muted-foreground/80 mt-0.5">{t('validation.qrOnly')}</p>
+            <h2 className="text-sm font-semibold text-foreground">{t('validation.priority')}</h2>
+            <p className="mt-0.5 font-mono text-xs text-muted-foreground">{t('validation.qrOnly')}</p>
           </div>
           <button
             type="button"
             onClick={onOpenAssets}
-            className="flex items-center gap-1 rounded-full border border-border/60 bg-muted/20 px-2.5 py-1 font-mono text-[9px] font-bold uppercase tracking-wider text-muted-foreground hover:text-foreground hover:border-primary/40 active:scale-95 transition-all"
+            className="flex items-center gap-1 rounded-full border border-border/60 bg-muted/20 px-2.5 py-1 text-xs font-medium text-muted-foreground transition-[color,background-color,border-color] hover:border-primary/40 hover:text-foreground active:scale-95 focus-visible:ring-2 focus-visible:ring-ring/50"
           >
             <span>{t('dashboard.assetOverview')}</span>
             <ChevronRight className="h-3 w-3" />
@@ -183,7 +183,7 @@ export function ValidationPrioritySection({ devices, validatorHistory = [], onOp
           <button
             type="button"
             onClick={() => setActiveQueueTab('queue')}
-            className={`flex-1 rounded-lg py-1.5 font-mono text-[9px] font-bold uppercase tracking-wider transition-all ${
+            className={`flex-1 rounded-lg py-2 text-xs font-medium transition-colors ${
               activeQueueTab === 'queue'
                 ? 'bg-card text-foreground shadow-xs'
                 : 'text-muted-foreground hover:text-foreground'
@@ -194,7 +194,7 @@ export function ValidationPrioritySection({ devices, validatorHistory = [], onOp
           <button
             type="button"
             onClick={() => setActiveQueueTab('recent')}
-            className={`flex-1 rounded-lg py-1.5 font-mono text-[9px] font-bold uppercase tracking-wider transition-all ${
+            className={`flex-1 rounded-lg py-2 text-xs font-medium transition-colors ${
               activeQueueTab === 'recent'
                 ? 'bg-card text-foreground shadow-xs'
                 : 'text-muted-foreground hover:text-foreground'
@@ -206,12 +206,12 @@ export function ValidationPrioritySection({ devices, validatorHistory = [], onOp
 
         {/* Search Input */}
         <div className="relative">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground" />
+          <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
           <input
             value={validationSearch}
             onChange={(event) => setValidationSearch(event.target.value)}
             placeholder={t('validation.searchPlaceholder')}
-            className="w-full rounded-xl border border-border/60 bg-card py-2 pl-9 pr-3 text-xs font-semibold text-foreground shadow-2xs outline-none transition-all placeholder:text-muted-foreground focus:border-rose-500/50 focus:ring-2 focus:ring-rose-500/20"
+            className="w-full rounded-xl border border-border/60 bg-card py-2.5 pl-9 pr-3 text-sm font-medium text-foreground shadow-2xs outline-none transition-[border-color,box-shadow] placeholder:text-muted-foreground focus:border-ring focus:ring-2 focus:ring-ring/20"
           />
         </div>
       </div>
@@ -249,7 +249,7 @@ export function ValidationPrioritySection({ devices, validatorHistory = [], onOp
                       key={device.id}
                       whileTap={{ scale: 0.98 }}
                       transition={{ type: 'spring', damping: 25, stiffness: 350 }}
-                      className="gpu-layer rounded-[1.25rem] border border-border/40 bg-muted/10 p-1 shadow-2xs"
+                      className="gpu-layer"
                     >
                       <div
                         role="button"
@@ -261,7 +261,7 @@ export function ValidationPrioritySection({ devices, validatorHistory = [], onOp
                             onOpenDevice(device);
                           }
                         }}
-                        className={`w-full rounded-[calc(1.25rem-0.25rem)] border border-border/60 bg-card p-3.5 text-left glass-inset hover:border-rose-500/40 cursor-pointer ${borderAccentClass}`}
+                        className={`w-full rounded-[var(--app-radius-card)] border border-border/60 bg-card p-3.5 text-left transition-colors hover:border-rose-500/40 cursor-pointer focus-visible:ring-2 focus-visible:ring-ring/50 ${borderAccentClass}`}
                       >
                         <div className="flex items-start justify-between gap-2">
                           <div className="flex min-w-0 gap-3">
@@ -269,14 +269,14 @@ export function ValidationPrioritySection({ devices, validatorHistory = [], onOp
                               <Cpu className="size-4" />
                             </div>
                             <div className="min-w-0">
-                              <h3 className="truncate text-xs font-bold tracking-tight text-foreground">{getDeviceName(device)}</h3>
+                              <h3 className="truncate text-sm font-semibold tracking-tight text-foreground">{getDeviceName(device)}</h3>
                               <div className="mt-0.5 flex items-center gap-1.5 flex-wrap">
-                                <span className="max-w-[10rem] truncate font-mono text-[9px] text-muted-foreground">
+                                <span className="max-w-[10rem] truncate font-mono text-xs text-muted-foreground">
                                   {getDeviceSerial(device)}
                                 </span>
                                 {distanceKm !== null ? (
-                                  <span className="inline-flex items-center gap-1 rounded-md border border-cyan-500/30 bg-cyan-500/10 px-1.5 py-0.5 font-mono text-[8px] font-bold text-cyan-500">
-                                    <MapPin className="size-2.5" />
+                                  <span className="inline-flex items-center gap-1 rounded-md border border-cyan-500/30 bg-cyan-500/10 px-1.5 py-0.5 font-mono text-xs font-semibold text-cyan-600 dark:text-cyan-400">
+                                    <MapPin className="size-3" aria-hidden="true" />
                                     {formatDistanceLabel(distanceKm)}
                                   </span>
                                 ) : null}
@@ -291,10 +291,10 @@ export function ValidationPrioritySection({ devices, validatorHistory = [], onOp
                                   e.stopPropagation();
                                   openDeviceInMaps(device.latitude, device.longitude);
                                 }}
-                                className="inline-flex items-center gap-1 rounded-full border border-cyan-500/30 bg-cyan-500/10 px-2 py-0.5 font-mono text-[9px] font-bold text-cyan-500 dark:text-cyan-400 hover:bg-cyan-500/20 active:scale-95 transition-all shadow-xs cursor-pointer"
+                                className="inline-flex items-center gap-1 rounded-full border border-cyan-500/30 bg-cyan-500/10 px-2 py-0.5 font-mono text-xs font-semibold text-cyan-600 transition-colors hover:bg-cyan-500/20 active:scale-95 shadow-xs cursor-pointer dark:text-cyan-400"
                                 title="Open in Maps"
                               >
-                                <Navigation className="size-2.5" />
+                                <Navigation className="size-3" aria-hidden="true" />
                                 <span>{t('validation.openMaps')}</span>
                               </button>
                             ) : null}
@@ -304,14 +304,14 @@ export function ValidationPrioritySection({ devices, validatorHistory = [], onOp
 
                         <div className="mt-2.5 grid grid-cols-2 gap-2 border-t border-border/40 pt-2 text-xs">
                           <div className="space-y-0.5">
-                            <p className="font-mono text-[8px] font-bold uppercase text-muted-foreground">Port Status</p>
-                            <p className="font-mono tabular-nums text-[11px] font-semibold text-foreground">
+                            <p className="text-xs font-medium text-muted-foreground">Port</p>
+                            <p className="font-mono text-sm font-semibold tabular-nums text-foreground">
                               {device.used_ports || 0} / {device.total_ports || 0}
                             </p>
                           </div>
                           <div className="space-y-0.5 text-right">
-                            <p className="font-mono text-[8px] font-bold uppercase text-muted-foreground">Status</p>
-                            <p className="truncate font-mono text-[10px] font-semibold text-rose-500 dark:text-rose-400">
+                            <p className="text-xs font-medium text-muted-foreground">Status</p>
+                            <p className="truncate font-mono text-xs font-semibold text-rose-500 dark:text-rose-400">
                               {formatStatus(device.validation_status)}
                             </p>
                           </div>
@@ -323,7 +323,7 @@ export function ValidationPrioritySection({ devices, validatorHistory = [], onOp
               ) : (
                 <div className="flex flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-border/60 p-8 text-center text-xs text-muted-foreground">
                   <CheckCircle2 className="size-6 text-muted-foreground/40" />
-                  <p className="font-mono text-[10px] uppercase tracking-wider">{t('validation.emptyQueue')}</p>
+                  <p className="text-sm">{t('validation.emptyQueue')}</p>
                 </div>
               )}
             </motion.div>
@@ -354,7 +354,7 @@ export function ValidationPrioritySection({ devices, validatorHistory = [], onOp
                       key={item.id}
                       whileTap={{ scale: 0.98 }}
                       transition={{ type: 'spring', damping: 25, stiffness: 350 }}
-                      className="gpu-layer rounded-[1.25rem] border border-border/40 bg-muted/10 p-1 shadow-2xs"
+                      className="gpu-layer"
                     >
                       <div
                         role="button"
@@ -366,20 +366,20 @@ export function ValidationPrioritySection({ devices, validatorHistory = [], onOp
                             onOpenDevice(historyDevice);
                           }
                         }}
-                        className={`flex w-full items-center gap-3 rounded-[calc(1.25rem-0.25rem)] border border-border/60 bg-card p-3 text-left glass-inset hover:border-primary/40 cursor-pointer ${borderAccentClass}`}
+                        className={`flex w-full items-center gap-3 rounded-[var(--app-radius-card)] border border-border/60 bg-card p-3 text-left transition-colors hover:border-primary/40 cursor-pointer focus-visible:ring-2 focus-visible:ring-ring/50 ${borderAccentClass}`}
                       >
                         <div className="flex size-9 items-center justify-center rounded-xl border border-border/60 bg-muted/20 text-muted-foreground shrink-0">
                           <History className="size-4" />
                         </div>
                         <div className="min-w-0 flex-1">
-                          <h4 className="truncate text-xs font-bold text-foreground">{getDeviceName(historyDevice)}</h4>
-                          <p className="truncate font-mono text-[9px] text-muted-foreground">
+                          <h4 className="truncate text-sm font-semibold text-foreground">{getDeviceName(historyDevice)}</h4>
+                          <p className="truncate font-mono text-xs text-muted-foreground">
                             {getDeviceSerial(historyDevice)} • {formatRelativeDate(item.submitted_at || item.created_at || getValidationTimestamp(historyDevice))}
                           </p>
-                          <p className="mt-0.5 truncate font-mono text-[10px] font-semibold text-rose-500 dark:text-rose-400">
+                          <p className="mt-0.5 truncate font-mono text-xs font-semibold text-rose-500 dark:text-rose-400">
                             {formatStatus(item.current_status)}
                           </p>
-                          <p className="truncate font-mono text-[9px] text-muted-foreground/80">
+                          <p className="truncate font-mono text-xs text-muted-foreground/80">
                             {item.adminregion_actor_name || item.adminregion_actor_email
                               ? `Admin: ${actorName(item.adminregion_actor_name, item.adminregion_actor_email, item.adminregion_actor_user_code)}`
                               : `Validator: ${actorName(item.submitted_by_name, item.submitted_by_email, item.submitted_by_user_code)}`}
@@ -394,10 +394,10 @@ export function ValidationPrioritySection({ devices, validatorHistory = [], onOp
                                 e.stopPropagation();
                                 openDeviceInMaps(recentLat, recentLon);
                               }}
-                              className="inline-flex items-center gap-1 rounded-full border border-cyan-500/30 bg-cyan-500/10 px-2 py-0.5 font-mono text-[9px] font-bold text-cyan-500 dark:text-cyan-400 hover:bg-cyan-500/20 active:scale-95 transition-all shadow-xs cursor-pointer"
+                              className="inline-flex items-center gap-1 rounded-full border border-cyan-500/30 bg-cyan-500/10 px-2 py-0.5 font-mono text-xs font-semibold text-cyan-600 transition-colors hover:bg-cyan-500/20 active:scale-95 shadow-xs cursor-pointer dark:text-cyan-400"
                               title="Open in Maps"
                             >
-                              <Navigation className="size-2.5" />
+                              <Navigation className="size-3" aria-hidden="true" />
                               <span>{t('validation.openMaps')}</span>
                             </button>
                           ) : null}
@@ -409,7 +409,7 @@ export function ValidationPrioritySection({ devices, validatorHistory = [], onOp
               ) : (
                 <div className="flex flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-border/60 p-8 text-center text-xs text-muted-foreground">
                   <History className="size-6 text-muted-foreground/40" />
-                  <p className="font-mono text-[10px] uppercase tracking-wider">{t('validation.emptyRecent')}</p>
+                  <p className="text-sm">{t('validation.emptyRecent')}</p>
                 </div>
               )}
             </motion.div>
@@ -427,7 +427,7 @@ export function ValidationPrioritySection({ devices, validatorHistory = [], onOp
             >
               <ChevronLeft className="size-4" />
             </button>
-            <p className="font-mono tabular-nums text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+            <p className="font-mono text-xs font-medium tabular-nums text-muted-foreground">
               {activeValidationPage} / {activeValidationMaxPage} ({activeValidationTotal} Aset)
             </p>
             <button

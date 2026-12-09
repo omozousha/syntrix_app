@@ -152,7 +152,7 @@ export function FilePicker({
       <button
         type="button"
         onClick={() => setIsCameraOpen(true)}
-        className="block w-full rounded-2xl border border-border/60 bg-card p-4 text-left shadow-xs glass-inset active:scale-[0.98] transition-all hover:border-primary/40 cursor-pointer"
+        className="block w-full rounded-[var(--app-radius-card)] border border-border/60 bg-card p-4 text-left shadow-xs transition-[border-color,transform] hover:border-primary/40 active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-ring/50 cursor-pointer"
       >
         <div className="flex items-center gap-3">
           <AppIconTile size="md" tone="rose">
@@ -160,11 +160,11 @@ export function FilePicker({
           </AppIconTile>
           <div className="min-w-0 flex-1">
             <p className="text-xs font-bold text-foreground">{label}</p>
-            <p className={cx('mt-0.5 truncate font-mono text-[10px]', file ? 'text-emerald-500 font-semibold' : 'text-muted-foreground')}>
+            <p className={cx('mt-0.5 truncate font-mono text-xs', file ? 'text-emerald-500 font-semibold' : 'text-muted-foreground')}>
               {fileName(file, t('validation.noPhoto'))}
             </p>
-            {timestamp ? <p className="mt-0.5 font-mono text-[9px] uppercase tracking-wider text-rose-500">Timestamp: {timestamp}</p> : null}
-            {file ? <p className="mt-0.5 font-mono text-[9px] uppercase tracking-wider text-muted-foreground">{formatLocationPreview(location, t('camera.locationUnavailable'))}</p> : null}
+            {timestamp ? <p className="mt-0.5 text-xs font-medium text-rose-500">Timestamp: {timestamp}</p> : null}
+            {file ? <p className="mt-0.5 text-xs font-medium text-muted-foreground">{formatLocationPreview(location, t('camera.locationUnavailable'))}</p> : null}
           </div>
           {file ? <CheckCircle2 className="h-5 w-5 text-emerald-500" /> : null}
         </div>
@@ -172,8 +172,8 @@ export function FilePicker({
           <div className="mt-3 overflow-hidden rounded-xl border border-border/60 bg-muted/20">
             <img src={previewUrl} alt={`Preview ${label}`} className="aspect-[4/3] w-full object-cover" />
             <div className="flex items-center justify-between gap-3 bg-card px-3 py-2 border-t border-border/40">
-              <p className="font-mono text-[9px] font-bold uppercase tracking-wider text-muted-foreground">{t('camera.evidence')}</p>
-              <span className="font-mono text-[9px] font-bold uppercase tracking-wider text-rose-500">{t('camera.capture')}</span>
+              <p className="text-xs font-medium text-muted-foreground">{t('camera.evidence')}</p>
+              <span className="text-xs font-medium text-rose-500">{t('camera.capture')}</span>
             </div>
           </div>
         ) : null}
@@ -224,7 +224,7 @@ export function PortOptionButton({
       type="button"
       onClick={onClick}
       className={cx(
-        'rounded-xl border px-3 py-2 text-center text-xs font-bold transition-all active:scale-95',
+        'rounded-xl border px-3 py-2 text-center text-xs font-semibold transition-colors active:scale-95',
         selected ? 'border-rose-500 bg-rose-600 text-white shadow-md shadow-rose-600/20' : toneMap[tone]
       )}
     >
@@ -254,7 +254,7 @@ export function StepPill({
       type="button"
       onClick={onClick}
       className={cx(
-        'flex items-center gap-1.5 rounded-xl border px-3 py-1.5 font-mono text-[9px] font-bold uppercase tracking-wider transition-all active:scale-95 shrink-0',
+        'flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-medium transition-[color,background-color,border-color] active:scale-95 shrink-0',
         active
           ? 'border-rose-500 bg-rose-600 text-white shadow-xs'
           : isDone
@@ -271,7 +271,7 @@ export function StepPill({
 export function InputGroup({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="space-y-1">
-      <label className="font-mono text-[9px] font-bold uppercase tracking-wider text-muted-foreground">{label}</label>
+      <label className="text-xs font-medium text-muted-foreground">{label}</label>
       {children}
     </div>
   );
@@ -280,7 +280,7 @@ export function InputGroup({ label, children }: { label: string; children: React
 export function PortMetric({ label, value }: { label: string; value: number | string }) {
   return (
     <div className="rounded-xl border border-border/60 bg-muted/20 p-2.5 text-center">
-      <p className="font-mono text-[9px] font-bold uppercase tracking-wider text-muted-foreground">{label}</p>
+      <p className="text-xs font-medium text-muted-foreground">{label}</p>
       <p className="font-mono tabular-nums text-sm font-bold text-foreground mt-0.5">{value}</p>
     </div>
   );
@@ -288,8 +288,8 @@ export function PortMetric({ label, value }: { label: string; value: number | st
 
 export function ReviewMetric({ label, value }: { label: string; value: number | string }) {
   return (
-    <div className="flex items-center justify-between rounded-xl border border-border/60 bg-card p-3 glass-inset">
-      <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-muted-foreground">{label}</span>
+    <div className="flex items-center justify-between rounded-xl border border-border/60 bg-card p-3">
+      <span className="font-mono text-xs font-bold uppercase tracking-wider text-muted-foreground">{label}</span>
       <span className="font-mono tabular-nums text-xs font-bold text-foreground">{value}</span>
     </div>
   );

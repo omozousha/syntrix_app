@@ -91,7 +91,7 @@ function RegionalProgressChartComponent({ data, isLoading }: RegionalProgressCha
             <h3 className="truncate text-sm font-bold text-foreground">{t('regional.title')}</h3>
           </div>
         </div>
-        <div className="rounded-full border border-border/60 bg-muted/30 px-2.5 py-0.5 font-mono text-[9px] font-bold uppercase tracking-wider text-muted-foreground">
+        <div className="rounded-full border border-border/60 bg-muted/30 px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
           {data?.range.month ? t('regional.monthly') : t('regional.yearly')}
         </div>
       </div>
@@ -136,7 +136,7 @@ function RegionalProgressChartComponent({ data, isLoading }: RegionalProgressCha
               ))}
             </svg>
 
-            <div className="mt-2 flex items-center justify-between font-mono text-[9px] text-muted-foreground/60 border-t border-border/30 pt-1">
+            <div className="mt-2 flex items-center justify-between font-mono text-xs text-muted-foreground/60 border-t border-border/30 pt-1">
               <span>{formatPointLabel(points[0]?.date || points[0]?.bucket)}</span>
               <span>{formatPointLabel(points[Math.floor(points.length / 2)]?.date || points[Math.floor(points.length / 2)]?.bucket)}</span>
               <span>{formatPointLabel(points[points.length - 1]?.date || points[points.length - 1]?.bucket)}</span>
@@ -147,7 +147,7 @@ function RegionalProgressChartComponent({ data, isLoading }: RegionalProgressCha
             <button
               type="button"
               onClick={() => setIsLegendOpen(!isLegendOpen)}
-              className="flex w-full items-center justify-between py-1 text-left font-mono text-[10px] font-bold uppercase tracking-wider text-muted-foreground hover:text-foreground transition-colors"
+              className="flex w-full items-center justify-between py-1 text-left text-xs font-medium text-muted-foreground hover:text-foreground transition-colors"
             >
               <span>{t('regional.legend')} ({chartLines.length} Region)</span>
               <ChevronDown className={`size-3.5 transition-transform duration-200 ${isLegendOpen ? 'rotate-180' : ''}`} />
@@ -161,7 +161,7 @@ function RegionalProgressChartComponent({ data, isLoading }: RegionalProgressCha
                       <span className="h-2 w-2 rounded-full shrink-0" style={{ backgroundColor: line.color }} />
                       <span className="truncate font-semibold text-foreground">{line.name}</span>
                     </div>
-                    <span className="font-mono tabular-nums text-[10px] font-bold text-muted-foreground ml-1">{line.latestRate}%</span>
+                    <span className="font-mono tabular-nums text-xs font-bold text-muted-foreground ml-1">{line.latestRate}%</span>
                   </div>
                 ))}
               </div>

@@ -30,23 +30,23 @@ export function RegionMismatchScreen({ device, deviceRegionName, validatorRegion
         </div>
 
         <div>
-          <p className="font-mono text-[9px] font-bold uppercase tracking-wider text-amber-500">Region Access Mismatch</p>
+          <p className="text-xs font-medium text-amber-500">Region Access Mismatch</p>
           <h1 className="mt-1 text-xl font-bold tracking-tight text-foreground">{t('regionMismatch.title')}</h1>
           <p className="mt-2 text-xs font-semibold leading-relaxed text-muted-foreground">
             {t('regionMismatch.description')}
           </p>
         </div>
 
-        <div className="rounded-xl border border-border/60 bg-muted/20 p-4 text-left glass-inset">
+        <div className="rounded-xl border border-border/60 bg-muted/20 p-4 text-left ">
           <p className="truncate text-base font-bold text-foreground">{getDeviceName(device)}</p>
-          <p className="mt-0.5 truncate font-mono text-[10px] text-muted-foreground">{getDeviceSerial(device)}</p>
+          <p className="mt-0.5 truncate font-mono text-xs text-muted-foreground">{getDeviceSerial(device)}</p>
           <div className="mt-3 grid grid-cols-1 gap-2">
             <div className="rounded-lg border border-border/40 bg-card px-3 py-2">
-              <p className="font-mono text-[8px] font-bold uppercase tracking-wider text-muted-foreground">{t('regionMismatch.validatorRegion')}</p>
+              <p className="text-xs font-medium text-muted-foreground">{t('regionMismatch.validatorRegion')}</p>
               <p className="mt-0.5 font-mono text-xs font-bold text-foreground">{validatorRegionName}</p>
             </div>
             <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2">
-              <p className="font-mono text-[8px] font-bold uppercase tracking-wider text-amber-500">{t('regionMismatch.deviceRegion')}</p>
+              <p className="text-xs font-medium text-amber-500">{t('regionMismatch.deviceRegion')}</p>
               <p className="mt-0.5 flex items-center gap-1.5 font-mono text-xs font-bold text-amber-500">
                 <MapPin className="h-3.5 w-3.5" />
                 {deviceRegionName || t('regionMismatch.otherRegion')}
@@ -60,7 +60,7 @@ export function RegionMismatchScreen({ device, deviceRegionName, validatorRegion
           {t('regionMismatch.back')}
         </AppButton>
 
-        <p className="font-mono text-[9px] font-bold text-muted-foreground">
+        <p className="font-mono text-xs font-bold text-muted-foreground">
           {t('qr.scanRegisteredDevice')}
         </p>
       </AppCard>

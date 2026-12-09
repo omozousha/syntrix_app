@@ -44,21 +44,21 @@ export function NotificationPanel({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -8, scale: 0.96 }}
             transition={{ type: 'spring', damping: 25, stiffness: 350 }}
-            className="absolute left-3 right-3 top-[calc(100%+4px)] z-50 overflow-hidden rounded-2xl border border-border/60 bg-slate-900/95 shadow-2xl backdrop-blur-2xl glass-inset"
+            className="absolute left-3 right-3 top-[calc(100%+4px)] z-50 overflow-hidden rounded-[var(--app-radius-card)] border border-border/60 bg-card/95 shadow-2xl backdrop-blur-2xl"
           >
             {/* Header */}
             <div className="p-4 border-b border-border/40 flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <Bell className="size-3.5 text-rose-500" />
-                <h3 className="font-mono text-[10px] font-bold text-foreground uppercase tracking-[0.16em]">Notifikasi Sistem</h3>
+                <Bell className="size-4 text-rose-500" aria-hidden="true" />
+                <h3 className="text-sm font-semibold text-foreground">Notifikasi Sistem</h3>
               </div>
               <button
                 type="button"
                 onClick={onMarkAllRead}
                 disabled={!notifications.length}
-                className="flex items-center gap-1 font-mono text-[9px] font-bold text-rose-500 uppercase tracking-wider hover:text-rose-400 disabled:opacity-40 transition-colors"
+                className="flex items-center gap-1 rounded-md px-1.5 py-1 text-xs font-medium text-rose-500 transition-colors hover:bg-rose-500/10 hover:text-rose-600 focus-visible:ring-2 focus-visible:ring-ring/50 disabled:opacity-40"
               >
-                <CheckCheck className="size-3" />
+                <CheckCheck className="size-3.5" aria-hidden="true" />
                 <span>Tandai Dibaca</span>
               </button>
             </div>
@@ -66,14 +66,14 @@ export function NotificationPanel({
             {/* List */}
             <div className="max-h-[360px] overflow-y-auto p-2 space-y-1">
               {isLoading && (
-                <div className="p-6 text-center font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
+                <div className="p-6 text-center text-sm text-muted-foreground">
                   Memuat notifikasi...
                 </div>
               )}
               {!isLoading && !notifications.length && (
                 <div className="p-6 text-center space-y-1">
                   <p className="text-xs font-bold text-foreground">Tidak Ada Notifikasi Baru</p>
-                  <p className="font-mono text-[10px] text-muted-foreground">Pemberitahuan validasi & reminder akan tampil di sini.</p>
+                  <p className="text-xs text-muted-foreground">Pemberitahuan validasi & reminder akan tampil di sini.</p>
                 </div>
               )}
               {!isLoading &&
@@ -82,7 +82,7 @@ export function NotificationPanel({
                     key={notif.id}
                     type="button"
                     onClick={() => onOpenNotification?.(notif)}
-                    className="w-full flex items-start gap-3 p-3 hover:bg-muted/30 active:bg-muted/50 rounded-xl transition-all text-left"
+                    className="w-full flex items-start gap-3 rounded-xl p-3 text-left transition-colors hover:bg-muted/30 active:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring/50"
                   >
                     <div
                       className={`size-8 rounded-lg shrink-0 flex items-center justify-center border mt-0.5 ${
@@ -94,7 +94,7 @@ export function NotificationPanel({
                       }`}
                     >
                       <span
-                        className={`size-2 rounded-full animate-pulse ${
+                        className={`size-2 rounded-full ${
                           notif.type === 'critical'
                             ? 'bg-rose-500'
                             : notif.type === 'warning'
@@ -109,9 +109,9 @@ export function NotificationPanel({
                           {!notif.isRead && <span className="size-1.5 rounded-full bg-rose-500 shrink-0" />}
                           <span className="truncate">{notif.title}</span>
                         </h4>
-                        <span className="font-mono text-[9px] text-muted-foreground whitespace-nowrap shrink-0">{notif.time}</span>
+                        <span className="shrink-0 whitespace-nowrap font-mono text-xs text-muted-foreground">{notif.time}</span>
                       </div>
-                      <p className="text-[11px] text-muted-foreground leading-relaxed line-clamp-2">{notif.desc}</p>
+                      <p className="line-clamp-2 text-xs leading-relaxed text-muted-foreground">{notif.desc}</p>
                     </div>
                   </button>
                 ))}
