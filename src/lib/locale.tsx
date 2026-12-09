@@ -124,8 +124,11 @@ export type LocaleKey =
   | 'language.title'
   | 'login.accessValidator'
   | 'login.email'
+  | 'login.emailNotVerified'
   | 'login.emailUnverifiedDescription'
   | 'login.failed'
+  | 'login.failedDescription'
+  | 'login.invalidCredentials'
   | 'login.invalidRole'
   | 'login.login'
   | 'login.password'
@@ -264,6 +267,7 @@ export type LocaleKey =
   | 'settings.themeMode'
   | 'settings.title'
   | 'regional.empty'
+  | 'regional.legend'
   | 'regional.legendHide'
   | 'regional.legendShow'
   | 'regional.loading'
@@ -301,6 +305,8 @@ export type LocaleKey =
   | 'validation.conditionCleanliness'
   | 'validation.conditionLabel'
   | 'validation.conditionNotePlaceholder'
+  | 'validation.customerAlreadyUsed'
+  | 'validation.customerAlreadyUsedDescription'
   | 'validation.conditionPigtail'
   | 'validation.coordinates'
   | 'validation.coordinatesDescription'
@@ -364,8 +370,10 @@ export type LocaleKey =
   | 'validation.submitDescription'
   | 'validation.submitFailed'
   | 'validation.submitFailedTitle'
+  | 'validation.submitRequest'
   | 'validation.submitSuccess'
   | 'validation.submitSuccessDescription'
+  | 'validation.submitting'
   | 'validation.clearDraft'
   | 'validation.detailOpen'
   | 'validation.understand'
@@ -502,8 +510,11 @@ const dictionary: Record<AppLocale, Record<LocaleKey, string>> = {
     'language.title': 'Language',
     'login.accessValidator': 'Validator access only',
     'login.email': 'Email',
+    'login.emailNotVerified': 'Email not verified',
     'login.emailUnverifiedDescription': 'Your email is not verified yet. Open the verification email from Syntrix, complete verification, then sign in again.',
     'login.failed': 'Login failed',
+    'login.failedDescription': 'Login failed. Check your connection and try again.',
+    'login.invalidCredentials': 'Incorrect email or password.',
     'login.invalidRole': 'This mobile app is only available for validator accounts.',
     'login.login': 'Sign In',
     'login.password': 'Password',
@@ -642,6 +653,7 @@ const dictionary: Record<AppLocale, Record<LocaleKey, string>> = {
     'settings.themeMode': 'App Theme',
     'settings.title': 'Settings',
     'regional.empty': 'Regional progress data is not available yet.',
+    'regional.legend': 'Legend',
     'regional.legendHide': 'Hide legend',
     'regional.legendShow': 'Show region legend ({count})',
     'regional.loading': 'Loading progress chart',
@@ -677,6 +689,8 @@ const dictionary: Record<AppLocale, Record<LocaleKey, string>> = {
     'validation.coordinatesDescription': 'Use current GPS location or enter decimal degrees manually.',
     'validation.currentLocation': 'Current Location',
     'validation.customerRelated': 'Related customer',
+    'validation.customerAlreadyUsed': 'Customer already used',
+    'validation.customerAlreadyUsedDescription': 'This customer is already assigned to another port on this ODP. Release it there first.',
     'validation.deviceStatus': 'Device Status',
     'validation.draftRestored': 'Local draft restored. Text inputs, selections, and ports are saved automatically; photos must be selected again if the app is fully closed.',
     'validation.evidenceFailed': 'Evidence photo failed',
@@ -744,6 +758,8 @@ const dictionary: Record<AppLocale, Record<LocaleKey, string>> = {
     'validation.submitFailedTitle': 'Submit validation failed',
     'validation.submitSuccess': 'Validation submitted successfully',
     'validation.submitSuccessDescription': 'Approval request has been created. Field data is waiting for admin region review.',
+    'validation.submitRequest': 'Submit validation',
+    'validation.submitting': 'Submitting…',
     'validation.clearDraft': 'Clearing local draft...',
     'validation.detailOpen': 'View Device Detail',
     'validation.understand': 'Understood',
@@ -879,8 +895,11 @@ const dictionary: Record<AppLocale, Record<LocaleKey, string>> = {
     'language.title': 'Bahasa',
     'login.accessValidator': 'Akses khusus validator',
     'login.email': 'Email',
+    'login.emailNotVerified': 'Email belum diverifikasi',
     'login.emailUnverifiedDescription': 'Email akun belum diverifikasi. Buka email verifikasi dari Syntrix, selesaikan verifikasi, lalu login kembali.',
     'login.failed': 'Login gagal',
+    'login.failedDescription': 'Login gagal. Periksa koneksi lalu coba lagi.',
+    'login.invalidCredentials': 'Email atau password salah.',
     'login.invalidRole': 'Aplikasi mobile hanya dapat digunakan oleh akun validator.',
     'login.login': 'Masuk',
     'login.password': 'Password',
@@ -1019,6 +1038,7 @@ const dictionary: Record<AppLocale, Record<LocaleKey, string>> = {
     'settings.themeMode': 'Mode Aplikasi',
     'settings.title': 'Settings',
     'regional.empty': 'Data progress region belum tersedia.',
+    'regional.legend': 'Legend',
     'regional.legendHide': 'Sembunyikan legend',
     'regional.legendShow': 'Tampilkan legend region ({count})',
     'regional.loading': 'Memuat chart progress',
@@ -1054,6 +1074,8 @@ const dictionary: Record<AppLocale, Record<LocaleKey, string>> = {
     'validation.coordinatesDescription': 'Gunakan lokasi GPS saat ini atau isi decimal degree manual.',
     'validation.currentLocation': 'Lokasi Saat Ini',
     'validation.customerRelated': 'Customer terkait',
+    'validation.customerAlreadyUsed': 'Customer sudah dipakai',
+    'validation.customerAlreadyUsedDescription': 'Customer ini sudah terpasang di port lain pada ODP ini. Lepaskan dulu dari port tersebut.',
     'validation.deviceStatus': 'Status Device',
     'validation.draftRestored': 'Draft lokal dipulihkan. Input teks, pilihan, dan port tersimpan otomatis; foto perlu dipilih ulang jika aplikasi tertutup total.',
     'validation.evidenceFailed': 'Foto evidence gagal',
@@ -1121,6 +1143,8 @@ const dictionary: Record<AppLocale, Record<LocaleKey, string>> = {
     'validation.submitFailedTitle': 'Submit validasi gagal',
     'validation.submitSuccess': 'Validasi berhasil dikirim',
     'validation.submitSuccessDescription': 'Request approval sudah dibuat. Data lapangan menunggu review admin region.',
+    'validation.submitRequest': 'Kirim validasi',
+    'validation.submitting': 'Mengirim…',
     'validation.clearDraft': 'Membersihkan draft lokal...',
     'validation.detailOpen': 'Lihat Detail Perangkat',
     'validation.understand': 'Mengerti',

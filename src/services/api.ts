@@ -755,12 +755,14 @@ export const api = {
     );
   },
 
-  async listCustomers(token: string, params: { region_id?: string | null; pop_id?: string | null; limit?: number } = {}) {
+  async listCustomers(token: string, params: { region_id?: string | null; pop_id?: string | null; without_odp_port?: boolean; ids?: string[]; limit?: number } = {}) {
     const payload = await request<ApiEnvelope<CustomerItem[]>>(
       `/customers${searchParams({
         limit: params.limit || 200,
         region_id: params.region_id,
         pop_id: params.pop_id,
+        without_odp_port: params.without_odp_port ? 'true' : undefined,
+        ids: params.ids?.length ? params.ids.join(',') : undefined,
       })}`,
       { token }
     );

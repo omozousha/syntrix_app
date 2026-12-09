@@ -763,15 +763,23 @@ function OdpValidationForm({ deviceName, accessToken, device, pop, onClose, onSu
       try {
         const [portResult, customerResult, ontResult, odpTypeResult, installationTypeResult, splitterResult] = await Promise.all([
           api.listDevicePorts(accessToken, { device_id: device.id }),
-          api.listCustomers(accessToken, { region_id: device.region_id, pop_id: device.pop_id }),
+          api.listCustomers(accessToken, { region_id: device.region_id, without_odp_port: true, limit: 500 }),
           api.listOntDevices(accessToken, { region_id: device.region_id, pop_id: device.pop_id }),
           api.listOdpTypes(accessToken),
           api.listInstallationTypes(accessToken),
           api.listSplitterProfiles(accessToken),
         ]);
+        // Customers already on this ODP's ports are excluded from the
+        // candidate list; load them back so current assignments stay visible.
+        const assignedCustomerIds = Array.from(new Set(portResult.rows.map((port) => port.customer_id).filter(Boolean))) as string[];
+        const assignedResult = assignedCustomerIds.length
+          ? await api.listCustomers(accessToken, { region_id: device.region_id, ids: assignedCustomerIds, limit: assignedCustomerIds.length })
+          : { rows: [] as CustomerItem[] };
         if (cancelled) return;
+        const customerById = new Map<string, CustomerItem>();
+        [...assignedResult.rows, ...customerResult.rows].forEach((item) => customerById.set(item.id, item));
         setDevicePorts(portResult.rows);
-        setCustomers(customerResult.rows.filter((item) => !device.pop_id || item.pop_id === device.pop_id));
+        setCustomers([...customerById.values()]);
         setOntDevices(ontResult.rows.filter((item) => !device.pop_id || item.pop_id === device.pop_id));
         setOdpTypes(odpTypeResult.rows);
         setInstallationTypes(installationTypeResult.rows);
@@ -965,6 +973,13 @@ function OdpValidationForm({ deviceName, accessToken, device, pop, onClose, onSu
   }
 
   function selectPortCustomer(portIndex: number, customerId: string) {
+    if (customerId) {
+      const usedElsewhere = (Object.entries(portDrafts) as Array<[string, PortDraft]>).some(([index, draft]) => Number(index) !== portIndex && draft.customer_id === customerId);
+      if (usedElsewhere) {
+        setDialog({ open: true, tone: 'warning', title: t('validation.customerAlreadyUsed'), description: t('validation.customerAlreadyUsedDescription') });
+        return;
+      }
+    }
     const pairedOnt = customerId ? ontDevices.find((item) => item.customer_id === customerId && (!device?.pop_id || item.pop_id === device.pop_id)) : null;
     updatePort(portIndex, {
       status: customerId ? 'used' : portDrafts[String(portIndex)]?.status || 'idle',

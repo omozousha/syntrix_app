@@ -178,7 +178,7 @@ export function LoginPage({ authError, onLogin }: LoginPageProps) {
                   </div>
                 ) : (
                   <>
-                    <span>{t('login.submit')}</span>
+                    <span>{t('login.login')}</span>
                     <ChevronRight className="h-4 w-4" />
                   </>
                 )}
