@@ -1327,6 +1327,7 @@ function OdpValidationForm({ deviceName, accessToken, device, pop, onClose, onSu
               <p className="font-mono text-xs font-bold uppercase tracking-wider text-rose-100">{t('validation.targetOdp')}</p>
               <h3 className="truncate text-base font-bold">{device ? getDeviceName(device) : deviceName}</h3>
               <p className="truncate font-mono text-xs text-rose-100">{device ? getDeviceSerial(device) : t('validation.noDevice')}</p>
+              <p className="truncate font-mono text-xs text-rose-100">{t('validation.popContext')}: {getValidationPopName(pop)}</p>
             </div>
           </div>
         </div>
