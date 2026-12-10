@@ -86,7 +86,15 @@ const CONDITION_ITEMS: Array<{ key: ConditionKey; labelKey: LocaleKey; options: 
 ];
 
 const GOOD_CONDITIONS = new Set(['Baik', 'Bersih', 'Lengkap', 'Rapi']);
-const PORT_STATUSES = ['idle', 'used', 'reserved', 'down', 'maintenance'];
+const PORT_STATUSES = ['idle', 'used', 'rusak'];
+
+// Existing rows may still carry legacy statuses (reserved/down/maintenance).
+function normalizePortStatus(status?: string | null) {
+  const value = String(status || '').toLowerCase();
+  if (value === 'used') return 'used';
+  if (value === 'reserved' || value === 'down' || value === 'maintenance') return 'rusak';
+  return 'idle';
+}
 const DEVICE_STATUSES = ['draft', 'installed', 'active', 'inactive', 'maintenance', 'retired'];
 
 function emptyPhotos() {
@@ -168,7 +176,7 @@ function buildDefaultPortDrafts(ports: DevicePortItem[], totalPorts: number) {
   return buildPortIndexes(totalPorts).reduce<Record<string, PortDraft>>((acc, portIndex) => {
     const existing = ports.find((port) => Number(port.port_index) === portIndex);
     acc[String(portIndex)] = {
-      status: existing?.status || 'idle',
+      status: normalizePortStatus(existing?.status),
       attenuation: '',
       customer_id: existing?.customer_id || '',
       ont_device_id: existing?.ont_device_id || '',
@@ -182,21 +190,18 @@ function summaryPorts(portDrafts: Record<string, PortDraft>) {
   const rows = Object.values(portDrafts);
   const total = rows.length;
   const used = rows.filter((item) => item.status === 'used').length;
-  const reserved = rows.filter((item) => item.status === 'reserved').length;
-  const down = rows.filter((item) => item.status === 'down' || item.status === 'maintenance').length;
+  const broken = rows.filter((item) => item.status === 'rusak').length;
   return {
     total,
     used,
-    reserved,
-    down,
-    broken: down,
-    idle: Math.max(0, total - used - reserved - down),
-    empty: Math.max(0, total - used - reserved - down),
+    broken,
+    idle: Math.max(0, total - used - broken),
+    empty: Math.max(0, total - used - broken),
   };
 }
 
 function buildLegacyChecklist(conditions: Record<ConditionKey, ConditionDraft>, portDrafts: Record<string, PortDraft>) {
-  const hasDownPort = Object.values(portDrafts).some((port) => ['down', 'maintenance'].includes(port.status));
+  const hasDownPort = Object.values(portDrafts).some((port) => port.status === 'rusak');
   return {
     physical_ok: isGoodCondition(conditions.box_odp.condition) && isGoodCondition(conditions.cleanliness.condition),
     splitter_ok: isGoodCondition(conditions.pigtail_adapter.condition),
@@ -809,7 +814,10 @@ function OdpValidationForm({ deviceName, accessToken, device, pop, onClose, onSu
           setConditions(mergePersistedConditions(emptyConditions(), persisted.conditions));
           setFindings(persisted.findings || '');
           setActiveStep(persisted.activeStep || 'identity');
-          setPortDrafts(persisted.portDrafts || defaultPorts);
+          const normalizedPorts = Object.fromEntries(
+            Object.entries(persisted.portDrafts || {}).map(([key, draft]) => [key, { ...draft, status: normalizePortStatus(draft.status) }])
+          ) as Record<string, PortDraft>;
+          setPortDrafts(Object.keys(normalizedPorts).length ? normalizedPorts : defaultPorts);
           setDraftRestored(true);
         } else {
           setIdentity(defaultIdentity);
@@ -964,7 +972,7 @@ function OdpValidationForm({ deviceName, accessToken, device, pop, onClose, onSu
     setPortDrafts((prev) => {
       const current = prev[String(portIndex)] || { status: 'idle', attenuation: '', customer_id: '', ont_device_id: '', notes: '' };
       const next = { ...current, ...changes };
-      if (changes.status === 'idle') {
+      if (changes.status === 'idle' || changes.status === 'rusak') {
         next.customer_id = '';
         next.ont_device_id = '';
       }
@@ -1537,7 +1545,7 @@ function OdpValidationForm({ deviceName, accessToken, device, pop, onClose, onSu
                 <PortMetric label="Total" value={portSummary.total} />
                 <PortMetric label="Used" value={portSummary.used} />
                 <PortMetric label="Idle" value={portSummary.idle} />
-                <PortMetric label="Down" value={portSummary.down} />
+                <PortMetric label="Rusak" value={portSummary.broken} />
               </div>
               {portIndexes.map((portIndex) => {
                 const draft = portDrafts[String(portIndex)] || { status: 'idle', attenuation: '', customer_id: '', ont_device_id: '', notes: '' };
@@ -1558,8 +1566,14 @@ function OdpValidationForm({ deviceName, accessToken, device, pop, onClose, onSu
                       />
                     </div>
                     <div className="mt-3 space-y-3">
-                      <MiniSelect value={draft.customer_id} onChange={(value) => selectPortCustomer(portIndex, value)} placeholder={t('validation.customerRelated')} options={customers.map((item) => ({ value: item.id, label: customerLabel(item) }))} />
-                      <MiniSelect value={draft.ont_device_id} onChange={(value) => selectPortOnt(portIndex, value)} placeholder={t('validation.ontRelated')} options={ontDevices.map((item) => ({ value: item.id, label: ontLabel(item) }))} />
+                      {draft.status === 'idle' || draft.status === 'used' ? (
+                        <>
+                          <MiniSelect value={draft.customer_id} onChange={(value) => selectPortCustomer(portIndex, value)} placeholder={t('validation.customerRelated')} options={customers.map((item) => ({ value: item.id, label: customerLabel(item) }))} />
+                          <MiniSelect value={draft.ont_device_id} onChange={(value) => selectPortOnt(portIndex, value)} placeholder={t('validation.ontRelated')} options={ontDevices.map((item) => ({ value: item.id, label: ontLabel(item) }))} />
+                        </>
+                      ) : (
+                        <p className="rounded-xl border border-border/60 bg-muted/20 px-4 py-3 text-xs font-medium text-muted-foreground">{t('validation.portBrokenNoCustomer')}</p>
+                      )}
                       <textarea
                         rows={2}
                         value={draft.notes}

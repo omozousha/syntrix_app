@@ -353,6 +353,7 @@ export type LocaleKey =
   | 'validation.portRequired'
   | 'validation.portReview'
   | 'validation.popContext'
+  | 'validation.portBrokenNoCustomer'
   | 'validation.portUsedRequired'
   | 'validation.preparingPayload'
   | 'validation.previous'
@@ -733,6 +734,7 @@ const dictionary: Record<AppLocale, Record<LocaleKey, string>> = {
     'validation.portRequired': 'Port {port} attenuation is required.',
     'validation.portReview': 'Port & Attenuation',
     'validation.popContext': 'POP',
+    'validation.portBrokenNoCustomer': 'Port marked as broken. Customer and ONT cannot be assigned.',
     'validation.portUsedRequired': 'Used port {port} must have Customer or ONT.',
     'validation.preparingPayload': 'Preparing validation payload...',
     'validation.previous': 'Prev',
@@ -1119,6 +1121,7 @@ const dictionary: Record<AppLocale, Record<LocaleKey, string>> = {
     'validation.portRequired': 'Redaman port {port} wajib diisi.',
     'validation.portReview': 'Port & Redaman',
     'validation.popContext': 'POP',
+    'validation.portBrokenNoCustomer': 'Port berstatus rusak. Customer dan ONT tidak dapat diisi.',
     'validation.portUsedRequired': 'Port {port} used wajib punya Customer atau ONT.',
     'validation.preparingPayload': 'Menyiapkan payload validasi...',
     'validation.previous': 'Prev',
