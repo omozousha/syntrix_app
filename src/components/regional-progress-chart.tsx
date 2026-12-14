@@ -12,7 +12,7 @@ type RegionalProgressChartProps = {
 
 // Vibrant high-contrast base palette with golden-angle HSL distribution for dynamic/extra regions
 const BASE_PALETTE = [
-  '#e11d48', // rose
+  '#6A5CD2', // primary
   '#06b6d4', // cyan
   '#10b981', // emerald
   '#f59e0b', // amber
@@ -83,15 +83,15 @@ function RegionalProgressChartComponent({ data, isLoading }: RegionalProgressCha
     <AppCard className="space-y-4 p-4">
       <div className="flex items-start justify-between gap-3 border-b border-border/40 pb-3">
         <div className="flex min-w-0 items-start gap-3">
-          <AppIconTile size="sm" tone="rose" className="h-9 w-9 rounded-xl shadow-none">
-            <TrendingUp className="h-4 w-4 text-rose-500" />
+          <AppIconTile size="sm" tone="primary" className="h-9 w-9 shrink-0 rounded-[var(--app-radius-control)] shadow-none">
+            <TrendingUp className="h-4 w-4 text-primary" />
           </AppIconTile>
           <div className="min-w-0">
             <p className="app-label">{t('regional.subtitle')}</p>
-            <h3 className="truncate text-sm font-bold text-foreground">{t('regional.title')}</h3>
+            <h3 className="text-sm font-bold text-foreground">{t('regional.title')}</h3>
           </div>
         </div>
-        <div className="rounded-full border border-border/60 bg-muted/30 px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
+        <div className="shrink-0 rounded-full border border-border/60 bg-muted/30 px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
           {data?.range.month ? t('regional.monthly') : t('regional.yearly')}
         </div>
       </div>
@@ -100,7 +100,7 @@ function RegionalProgressChartComponent({ data, isLoading }: RegionalProgressCha
         <AppLoader variant="inline" label={t('regional.loading')} />
       ) : chartLines.length ? (
         <>
-          <div className="rounded-xl border border-border/50 bg-muted/15 p-3">
+          <div className="rounded-[var(--app-radius-control)] border border-border/50 bg-muted/15 p-3">
             <svg viewBox="0 0 300 128" className="h-36 w-full overflow-visible" role="img" aria-label="Line chart progress validasi region">
               {[0, 25, 50, 75, 100].map((tick) => {
                 const y = 112 - (tick / 100) * 112;
@@ -146,22 +146,23 @@ function RegionalProgressChartComponent({ data, isLoading }: RegionalProgressCha
           <div className="space-y-2">
             <button
               type="button"
+              aria-expanded={isLegendOpen}
               onClick={() => setIsLegendOpen(!isLegendOpen)}
-              className="flex w-full items-center justify-between py-1 text-left text-xs font-medium text-muted-foreground hover:text-foreground transition-colors"
+              className="flex w-full items-center justify-between py-1 text-start text-xs font-medium text-muted-foreground hover:text-foreground transition-colors"
             >
               <span>{t('regional.legend')} ({chartLines.length} Region)</span>
-              <ChevronDown className={`size-3.5 transition-transform duration-200 ${isLegendOpen ? 'rotate-180' : ''}`} />
+              <ChevronDown className={`size-3.5 shrink-0 transition-transform duration-200 ${isLegendOpen ? 'rotate-180' : ''}`} />
             </button>
 
             {isLegendOpen ? (
               <div className="grid grid-cols-2 gap-2 pt-1">
                 {chartLines.map((line) => (
                   <div key={line.id} className="flex items-center justify-between rounded-lg border border-border/40 bg-muted/20 p-2 text-xs">
-                    <div className="flex items-center gap-1.5 min-w-0">
+                    <div className="flex min-w-0 flex-1 items-center gap-1.5">
                       <span className="h-2 w-2 rounded-full shrink-0" style={{ backgroundColor: line.color }} />
-                      <span className="truncate font-semibold text-foreground">{line.name}</span>
+                      <span className="min-w-0 font-semibold text-foreground">{line.name}</span>
                     </div>
-                    <span className="font-mono tabular-nums text-xs font-bold text-muted-foreground ml-1">{line.latestRate}%</span>
+                    <span className="ms-1 shrink-0 font-mono text-xs font-bold tabular-nums text-muted-foreground">{line.latestRate}%</span>
                   </div>
                 ))}
               </div>
@@ -169,7 +170,7 @@ function RegionalProgressChartComponent({ data, isLoading }: RegionalProgressCha
           </div>
         </>
       ) : (
-        <div className="rounded-xl border border-dashed border-border/60 p-6 text-center text-xs text-muted-foreground">
+        <div className="rounded-[var(--app-radius-control)] border border-dashed border-border/60 p-6 text-center text-xs text-muted-foreground">
           {t('regional.empty')}
         </div>
       )}

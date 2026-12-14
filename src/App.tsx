@@ -9,7 +9,7 @@ import { ApiError, api, type DeviceItem, type PopItem, type RegionItem, type Syn
 import { App as CapacitorApp } from '@capacitor/app';
 import { Preferences } from '@capacitor/preferences';
 import { AlertTriangle } from 'lucide-react';
-import { motion, AnimatePresence } from 'motion/react';
+import { MotionConfig, motion, AnimatePresence } from 'motion/react';
 import { AssetBrowserView } from './components/asset-browser-view';
 import { AppBottomNav } from './components/app-bottom-nav';
 import { AppLoader } from './components/app-loader';
@@ -24,6 +24,7 @@ import { SettingsView } from './components/settings-view';
 import { ValidationHistoryView } from './components/validation-history-view';
 import type { AppNotification } from './components/notification-panel';
 import { ActivityDialog } from './components/ui/activity-dialog';
+import { useEscapeKey, useFocusTrap } from './components/ui/app-ui';
 import { AppToast, type AppToastTone } from './components/ui/app-toast';
 import { type AppLocale, isAppLocale, LocaleProvider, translate } from './lib/locale';
 import { scrollToScreenTop } from './lib/scroll';
@@ -157,6 +158,8 @@ const FiberValidationApp = () => {
   const [scanLoading, setScanLoading] = useState(false);
   const [detailLoading, setDetailLoading] = useState(false);
   const [validationBackConfirmOpen, setValidationBackConfirmOpen] = useState(false);
+  useEscapeKey(() => setValidationBackConfirmOpen(false), validationBackConfirmOpen);
+  const backConfirmRef = useFocusTrap<HTMLDivElement>(validationBackConfirmOpen);
   const [currentView, setCurrentView] = useState<'main' | 'detail' | 'validation' | 'region-mismatch'>('main');
   const [assetSearch, setAssetSearch] = useState('');
   const [selectedPop, setSelectedPop] = useState<PopItem | null>(null);
@@ -175,6 +178,45 @@ const FiberValidationApp = () => {
   const appIsActiveRef = useRef(true);
   const lastActivityPersistedRef = useRef(0);
   const scanLookupInFlightRef = useRef(false);
+
+  const viewTitleKey = `${activeTab}|${currentView}|${selectedPop?.id ?? ''}|${selectedAssetDeviceType ?? ''}|${selectedDevice?.id ?? ''}|${accessToken ? 'in' : 'out'}|${isOnboardingComplete ? 'done' : 'todo'}`;
+
+  useEffect(() => {
+    const appName = 'Syntrix-One';
+    let title = appName;
+    if (!accessToken || !currentUser) {
+      title = `${translate(locale, 'login.login')} · ${appName}`;
+    } else if (!isOnboardingComplete) {
+      title = `${translate(locale, 'onboarding.fieldValidator')} · ${appName}`;
+    } else if (currentView === 'validation' && selectedDevice) {
+      title = `${getDeviceName(selectedDevice)} · ${appName}`;
+    } else if (currentView === 'detail' && selectedDevice) {
+      title = `${getDeviceName(selectedDevice)} · ${appName}`;
+    } else if (currentView === 'region-mismatch' && regionMismatchDevice) {
+      title = `${getDeviceName(regionMismatchDevice)} · ${appName}`;
+    } else if (activeTab === 'assets') {
+      title = selectedAssetDeviceType && selectedPop
+        ? `${selectedAssetDeviceType} · ${getPopName(selectedPop)} · ${appName}`
+        : selectedPop
+          ? `${getPopName(selectedPop)} · ${translate(locale, 'asset.overview')} · ${appName}`
+          : `${translate(locale, 'asset.overview')} · ${appName}`;
+    } else if (activeTab === 'profile') {
+      title = `${translate(locale, 'profile.title')} · ${appName}`;
+    } else if (activeTab === 'history') {
+      title = `${translate(locale, 'validation.history')} · ${appName}`;
+    } else if (activeTab === 'settings') {
+      title = `${translate(locale, 'settings.title')} · ${appName}`;
+    } else if (activeTab === 'about') {
+      title = `${translate(locale, 'about.title')} · ${appName}`;
+    } else {
+      title = `${translate(locale, 'app.dashboard')} · ${appName}`;
+    }
+    document.title = title;
+  }, [viewTitleKey, locale, accessToken, currentUser, isOnboardingComplete, currentView, selectedDevice, regionMismatchDevice, activeTab, selectedPop, selectedAssetDeviceType]);
+
+  useEffect(() => {
+    document.getElementById('main-content')?.focus({ preventScroll: true });
+  }, [viewTitleKey]);
 
   // --- Capacitor Integration ---
   const touchSessionActivity = useCallback(async (options?: { force?: boolean }) => {
@@ -1211,13 +1253,9 @@ const FiberValidationApp = () => {
   }
 
   return (
-    <div className={`min-h-[100dvh] w-full bg-background text-foreground font-sans selection:bg-rose-500/20 overflow-x-hidden relative ${isDarkTheme ? 'app-theme-dark' : 'app-theme-light'}`}>
-      
-      {/* 1. Technical Background Layers */}
-      <div className="fixed inset-0 pointer-events-none z-0">
-        <div className="absolute top-[-5%] left-[-10%] w-[360px] h-[360px] bg-rose-600/10 rounded-full blur-[52px]" />
-        <div className="absolute bottom-[10%] right-[-5%] w-[300px] h-[300px] bg-cyan-500/10 rounded-full blur-[48px]" />
-      </div>
+    <MotionConfig reducedMotion="user">
+    <div className={`min-h-[100dvh] w-full bg-background text-foreground font-sans selection:bg-primary/20 overflow-x-clip relative ${isDarkTheme ? 'app-theme-dark' : 'app-theme-light'}`}>
+
 
       <LocaleProvider locale={locale}>
       <Suspense fallback={<AppLoader variant="screen" label={translate(locale, 'activity.loadingComponents')} description={translate(locale, 'activity.preparingComponents')} />}>
@@ -1286,7 +1324,7 @@ const FiberValidationApp = () => {
                   animate={{ opacity: 1, y: 0 }}
                   className="px-3 pt-2 text-center"
                 >
-                  <div className="inline-flex items-center gap-2 rounded-full border border-amber-500/40 bg-amber-500/10 px-3 py-1 font-mono text-xs font-semibold text-amber-600 shadow-sm dark:text-amber-400">
+                  <div className="inline-flex items-center gap-2 rounded-full border border-amber-500/40 bg-amber-500/10 px-3 py-1 text-xs font-semibold text-amber-600 shadow-sm dark:text-amber-400">
                     <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
                     <span>
                       {isOfflineMode ? 'Modus Offline Lapangan' : 'Antrean Validasi Offline'}
@@ -1295,6 +1333,8 @@ const FiberValidationApp = () => {
                   </div>
                 </motion.div>
               ) : null}
+
+              <a href="#main-content" className="sr-only z-[300] rounded-[var(--app-radius-control)] bg-card px-4 py-2.5 text-sm font-semibold text-primary shadow-lg focus:not-sr-only focus:absolute focus:start-3 focus:top-[calc(var(--safe-area-top)+0.75rem)]">{translate(locale, 'app.skipToContent')}</a>
 
               <AppTopBar
                 accessToken={accessToken}
@@ -1393,6 +1433,8 @@ const FiberValidationApp = () => {
           {activeTab === 'profile' && (
             <motion.main
               key="profile"
+              id="main-content"
+              tabIndex={-1}
               initial={{ opacity: 0, y: 12 }}
               animate={slidePageIn}
               exit={{ opacity: 0, y: -12 }}
@@ -1425,6 +1467,8 @@ const FiberValidationApp = () => {
           {activeTab === 'settings' && (
             <motion.main
               key="settings"
+              id="main-content"
+              tabIndex={-1}
               initial={{ opacity: 0, y: 12 }}
               animate={slidePageIn}
               exit={{ opacity: 0, y: -12 }}
@@ -1448,6 +1492,8 @@ const FiberValidationApp = () => {
           {activeTab === 'about' && (
             <motion.main
               key="about"
+              id="main-content"
+              tabIndex={-1}
               initial={{ opacity: 0, y: 12 }}
               animate={slidePageIn}
               exit={{ opacity: 0, y: -12 }}
@@ -1494,12 +1540,12 @@ const FiberValidationApp = () => {
         onClose={() => setScannedResult(null)}
       />
       {validationBackConfirmOpen ? (
-        <div className="fixed inset-0 z-[190] flex items-center justify-center bg-slate-950/40 px-6 backdrop-blur-sm" role="dialog" aria-modal="true">
-          <div className="w-full max-w-sm rounded-[var(--app-radius-sheet)] border border-border/60 bg-card p-5 text-center shadow-2xl">
+        <div className="fixed inset-0 z-[190] flex items-center justify-center bg-slate-950/40 px-6 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="validation-back-confirm-title">
+          <div ref={backConfirmRef} className="w-full max-w-sm rounded-[var(--app-radius-sheet)] border border-border/60 bg-card p-5 text-center shadow-2xl">
             <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-[var(--app-radius-card)] border border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-400">
               <AlertTriangle className="h-7 w-7" aria-hidden="true" />
             </div>
-            <h3 className="text-lg font-semibold tracking-tight text-foreground">Keluar dari form validasi?</h3>
+            <h3 id="validation-back-confirm-title" className="text-lg font-semibold tracking-tight text-foreground">Keluar dari form validasi?</h3>
             <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
               Progress form tersimpan sebagai draft lokal di perangkat ini, tetapi validasi belum dikirim sebelum kamu menekan Submit.
             </p>
@@ -1507,7 +1553,7 @@ const FiberValidationApp = () => {
               <button
                 type="button"
                 onClick={() => setValidationBackConfirmOpen(false)}
-                className="rounded-[var(--app-radius-control)] bg-rose-600 px-4 py-3.5 text-sm font-semibold text-white shadow-xs transition-[background-color,transform] active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-ring/50"
+                className="rounded-[var(--app-radius-control)] bg-primary px-4 py-3.5 text-sm font-semibold text-primary-foreground shadow-xs transition-[background-color,transform] active:scale-[0.96] focus-visible:ring-2 focus-visible:ring-ring"
               >
                 Lanjutkan Validasi
               </button>
@@ -1518,7 +1564,7 @@ const FiberValidationApp = () => {
                   setCurrentView(selectedDevice ? 'detail' : 'main');
                   setScannedResult(null);
                 }}
-                className="rounded-[var(--app-radius-control)] border border-border/60 bg-card px-4 py-3.5 text-sm font-medium text-muted-foreground shadow-xs transition-[background-color,transform] hover:bg-muted/40 active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-ring/50"
+                className="rounded-[var(--app-radius-control)] border border-border/60 bg-card px-4 py-3.5 text-sm font-medium text-muted-foreground shadow-xs transition-[background-color,transform] hover:bg-muted/40 active:scale-[0.96] focus-visible:ring-2 focus-visible:ring-ring"
               >
                 Keluar Form
               </button>
@@ -1571,6 +1617,7 @@ const FiberValidationApp = () => {
       </Suspense>
       </LocaleProvider>
     </div>
+    </MotionConfig>
   );
 };
 

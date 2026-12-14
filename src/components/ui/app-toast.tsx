@@ -43,50 +43,57 @@ export function AppToast({
   tone = 'info',
   title,
   description,
-  autoCloseMs = 3000,
+  autoCloseMs,
   onClose,
 }: AppToastProps) {
   const { t } = useLocale();
   const config = toneConfig[tone];
   const Icon = config.iconNode;
 
+  const effectiveAutoCloseMs = autoCloseMs ?? (tone === 'error' ? 0 : 6000);
+
   useEffect(() => {
-    if (!open || autoCloseMs <= 0) return;
-    const timeout = window.setTimeout(onClose, autoCloseMs);
+    if (!open || effectiveAutoCloseMs <= 0) return;
+    const timeout = window.setTimeout(onClose, effectiveAutoCloseMs);
     return () => window.clearTimeout(timeout);
-  }, [autoCloseMs, onClose, open, title, description, tone]);
+  }, [effectiveAutoCloseMs, onClose, open, title, description, tone]);
 
   return (
-    <AnimatePresence>
-      {open ? (
-        <motion.div
-          initial={{ y: 80, opacity: 0, scale: 0.95 }}
-          animate={{ y: 0, opacity: 1, scale: 1 }}
-          exit={{ y: 80, opacity: 0, scale: 0.95 }}
-          transition={{ type: 'spring', damping: 25, stiffness: 350 }}
-          className="fixed bottom-[calc(var(--safe-area-bottom)+1rem)] left-1/2 z-[190] w-[min(calc(100%-1.5rem),26rem)] -translate-x-1/2"
-          role="status"
-          aria-live="polite"
-        >
-          <div className={cx('flex items-center justify-between gap-3 rounded-[var(--app-radius-card)] border p-3.5 shadow-2xl backdrop-blur-2xl', config.wrap)}>
+    <div
+      role="status"
+      aria-live="polite"
+      aria-atomic="true"
+      className="pointer-events-none fixed bottom-[calc(var(--safe-area-bottom)+1rem)] left-1/2 z-[190] w-[min(calc(100%-1.5rem),28rem)] -translate-x-1/2"
+    >
+      <AnimatePresence>
+        {open ? (
+          <motion.div
+            initial={{ y: 80, opacity: 0, scale: 0.95 }}
+            animate={{ y: 0, opacity: 1, scale: 1 }}
+            exit={{ y: 80, opacity: 0, scale: 0.95 }}
+            transition={{ type: 'spring', damping: 25, stiffness: 350 }}
+            className="pointer-events-auto"
+          >
+          <div className={cx('flex items-center justify-between gap-3 rounded-[var(--app-radius-card)] border p-3.5 shadow-2xl', config.wrap)}>
             <div className="flex min-w-0 items-center gap-3">
-              <Icon className={cx('h-5 w-5 shrink-0', config.icon)} />
+              <Icon className={cx('h-5 w-5 shrink-0', config.icon)} aria-hidden="true" />
               <div className="min-w-0">
                 <p className="text-xs font-medium opacity-80">{title}</p>
-                {description ? <p className="truncate text-xs font-semibold tracking-tight mt-0.5">{description}</p> : null}
+                {description ? <p className="mt-0.5 text-xs font-semibold tracking-tight">{description}</p> : null}
               </div>
             </div>
             <button
               type="button"
               onClick={onClose}
-              className="shrink-0 rounded-lg p-1.5 transition-colors hover:bg-white/10 active:scale-95"
+              className="shrink-0 rounded-lg p-1.5 transition-colors hover:bg-white/10 active:scale-[0.96]"
               aria-label={t('about.close')}
             >
-              <X className="h-4 w-4" />
+              <X className="h-4 w-4" aria-hidden="true" />
             </button>
           </div>
-        </motion.div>
-      ) : null}
-    </AnimatePresence>
+          </motion.div>
+        ) : null}
+      </AnimatePresence>
+    </div>
   );
 }

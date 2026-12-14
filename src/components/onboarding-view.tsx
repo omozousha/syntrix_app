@@ -125,6 +125,8 @@ export function OnboardingView({ onComplete }: OnboardingViewProps) {
 
   return (
     <motion.main
+      id="main-content"
+      tabIndex={-1}
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: -12 }}
@@ -133,16 +135,16 @@ export function OnboardingView({ onComplete }: OnboardingViewProps) {
     >
       <div className="flex flex-1 flex-col justify-center gap-4">
         {/* Header Hero */}
-        <div className="flex items-center gap-4 rounded-[var(--app-radius-card)] border border-border/60 bg-card p-4 shadow-xs">
-          <div className="flex size-14 shrink-0 items-center justify-center rounded-xl bg-gradient-to-tr from-rose-600 to-red-500 shadow-md shadow-rose-600/25">
-            <Network className="size-7 text-white" />
+        <div className="flex items-center gap-4 rounded-[var(--app-radius-card)] border border-border/60 bg-card p-4 shadow-liquid">
+          <div className="flex size-14 shrink-0 items-center justify-center rounded-[var(--app-radius-control)] bg-primary shadow-md shadow-primary/25">
+            <Network className="size-7 text-primary-foreground" />
           </div>
           <div className="min-w-0">
             <AppChip active tone={hasCorePermissions ? 'emerald' : 'rose'}>
               {hasCorePermissions ? t('onboarding.ready') : t('onboarding.setup')}
             </AppChip>
             <h1 className="mt-1.5 text-lg font-bold tracking-tight text-foreground">{t('onboarding.fieldValidator')}</h1>
-            <p className="font-mono text-xs text-muted-foreground leading-relaxed">
+            <p className="text-xs text-muted-foreground leading-relaxed">
               {t('onboarding.subtitle')}
             </p>
           </div>
@@ -155,8 +157,8 @@ export function OnboardingView({ onComplete }: OnboardingViewProps) {
               <p className="app-label">{t('onboarding.sop')}</p>
               <h2 className="app-title text-sm">{t('onboarding.qr')}</h2>
             </div>
-            <AppIconTile tone="rose" size="sm">
-              <ShieldCheck className="h-4 w-4 text-rose-500" />
+            <AppIconTile tone="primary" size="sm">
+              <ShieldCheck className="h-4 w-4 text-primary" />
             </AppIconTile>
           </div>
           <div className="space-y-2">
@@ -166,9 +168,9 @@ export function OnboardingView({ onComplete }: OnboardingViewProps) {
                 initial={{ opacity: 0, x: -8 }}
                 animate={{ opacity: 1, x: 0 }}
                 transition={{ delay: 0.04 * index, duration: 0.16 }}
-                className="flex gap-3 rounded-xl border border-border/50 bg-muted/20 p-2.5 items-center"
+                className="flex gap-3 rounded-[var(--app-radius-control)] border border-border/50 bg-muted/20 p-2.5 items-center"
               >
-                <AppIconTile tone={index === 0 ? 'rose' : index === 1 ? 'emerald' : 'amber'} size="sm">
+                <AppIconTile tone={index === 0 ? 'primary' : index === 1 ? 'emerald' : 'amber'} size="sm">
                   <item.icon className="h-4 w-4" />
                 </AppIconTile>
                 <div className="min-w-0">
@@ -232,7 +234,7 @@ export function OnboardingView({ onComplete }: OnboardingViewProps) {
             fullWidth
             className="py-3.5 font-bold"
           >
-            <CheckCircle2 className="h-4 w-4 text-emerald-500" />
+            <CheckCircle2 className="h-4 w-4 text-emerald-700 dark:text-emerald-400" />
             <span>{t('onboarding.continue')}</span>
             <ChevronRight className="h-4 w-4" />
           </AppButton>
@@ -255,18 +257,18 @@ function PermissionTile({
 }) {
   const { t } = useLocale();
   return (
-    <div className="rounded-xl border border-border/50 bg-muted/20 p-2.5 space-y-2">
+    <div className="rounded-[var(--app-radius-control)] border border-border/50 bg-muted/20 p-2.5 space-y-2">
       <div className="flex items-center justify-between gap-1.5">
         <AppIconTile tone={active ? 'emerald' : 'slate'} size="sm">
           {icon}
         </AppIconTile>
-        <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${active ? 'bg-emerald-500/10 text-emerald-500 border border-emerald-500/30' : 'bg-muted text-muted-foreground border border-border/60'}`}>
+        <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${active ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/30' : 'bg-muted text-muted-foreground border border-border/60'}`}>
           {active ? t('onboarding.permissionActiveStatus') : t('onboarding.permissionPendingStatus')}
         </span>
       </div>
       <div>
         <p className="text-xs font-bold text-foreground">{label}</p>
-        <p className="font-mono text-xs text-muted-foreground line-clamp-1">{description}</p>
+        <p className="text-xs text-muted-foreground line-clamp-1">{description}</p>
       </div>
     </div>
   );

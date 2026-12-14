@@ -283,10 +283,10 @@ export function EvidenceCameraView({ label, deviceName, popName, onCancel, onCap
       />
       <div className="absolute inset-0 bg-gradient-to-b from-slate-950/70 via-transparent to-slate-950/80" />
 
-      <div className="absolute left-0 right-0 top-0 p-5 pt-[max(1.25rem,env(safe-area-inset-top))]">
+      <div className="absolute inset-x-0 top-0 p-5 pt-[max(1.25rem,env(safe-area-inset-top))]">
         <div className="flex items-start justify-between gap-4">
           <div className="min-w-0">
-            <p className="font-mono text-[9px] font-bold uppercase tracking-wider text-rose-200">{t('camera.evidence')}</p>
+            <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-rose-200">{t('camera.evidence')}</p>
             <h3 className="mt-0.5 truncate text-lg font-bold">{label}</h3>
             <p className="mt-0.5 truncate font-mono text-[10px] text-white/70">{deviceName || '-'} • {popName || '-'}</p>
           </div>
@@ -296,7 +296,7 @@ export function EvidenceCameraView({ label, deviceName, popName, onCancel, onCap
                 type="button"
                 onClick={() => void toggleTorch()}
                 aria-label={t('camera.torch')}
-                className={`flex h-11 w-11 items-center justify-center rounded-xl border backdrop-blur-md active:scale-95 transition-all ${
+                className={`flex h-11 w-11 items-center justify-center rounded-[var(--app-radius-control)] border backdrop-blur-md active:scale-[0.96] transition-[color,background-color,border-color,transform] ${
                   torchOn
                     ? 'border-amber-400 bg-amber-500 text-slate-950 shadow-[0_0_15px_rgba(245,158,11,0.6)]'
                     : 'border-white/15 bg-white/15 text-white'
@@ -308,7 +308,7 @@ export function EvidenceCameraView({ label, deviceName, popName, onCancel, onCap
             <button
               type="button"
               onClick={handleClose}
-              className="flex h-11 w-11 items-center justify-center rounded-xl border border-white/15 bg-white/15 backdrop-blur-md active:scale-95 transition-all"
+              className="flex h-11 w-11 items-center justify-center rounded-[var(--app-radius-control)] border border-white/15 bg-white/15 backdrop-blur-md active:scale-[0.96] transition-[color,background-color,border-color,transform]"
               aria-label={t('about.close')}
             >
               <X className="h-5 w-5" />
@@ -317,30 +317,30 @@ export function EvidenceCameraView({ label, deviceName, popName, onCancel, onCap
         </div>
       </div>
 
-      <div className="absolute bottom-0 left-0 right-0 p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
-        <div className="bezel-inner mb-4 border border-white/15 bg-slate-950/60 p-3.5 shadow-2xl backdrop-blur-md glass-inset">
+      <div className="absolute bottom-0 inset-x-0 p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+        <div className="mb-4 rounded-[var(--app-radius-sheet)] border border-white/15 bg-slate-950/60 p-3.5 shadow-2xl backdrop-blur-md glass-inset">
           <p className="font-mono tabular-nums text-xs font-bold text-white">{formatClock(clock)}</p>
           <div className="mt-1.5 flex items-start gap-2">
             <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-rose-400" />
             <div className="min-w-0">
               <p className="font-mono tabular-nums text-[11px] font-semibold leading-relaxed text-white/90">{formatLocation(location, t('camera.locationUnavailable'))}</p>
-              <p className="mt-0.5 font-mono text-[8px] font-bold uppercase tracking-wider text-white/40">{t('camera.watermark')}</p>
+              <p className="mt-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-white/40">{t('camera.watermark')}</p>
             </div>
           </div>
         </div>
 
         {cameraError ? (
-          <div className="mb-4 rounded-xl border border-amber-300/30 bg-amber-500/15 p-3 font-mono text-xs font-semibold text-amber-50">
+          <div className="mb-4 rounded-[var(--app-radius-control)] border border-amber-300/30 bg-amber-500/15 p-3 font-mono text-xs font-semibold text-amber-50">
             {cameraError}
           </div>
         ) : null}
 
-        <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-4">
+        <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-4">
           <button
             type="button"
             onClick={() => void useNativeCameraFallback()}
             disabled={isCapturing}
-            className="rounded-xl border border-white/15 bg-white/15 px-3 py-3 font-mono text-[9px] font-bold uppercase tracking-wider backdrop-blur-md active:scale-95 disabled:opacity-60 transition-all"
+            className="rounded-[var(--app-radius-control)] border border-white/15 bg-white/15 px-3 py-3 font-mono text-[10px] font-bold uppercase tracking-wider backdrop-blur-md active:scale-[0.96] disabled:opacity-60 transition-[color,background-color,border-color,transform]"
           >
             {t('camera.fallback')}
           </button>
@@ -348,7 +348,7 @@ export function EvidenceCameraView({ label, deviceName, popName, onCancel, onCap
             type="button"
             onClick={() => void captureFrame()}
             disabled={isStarting || isCapturing || Boolean(cameraError)}
-            className="flex h-16 w-16 items-center justify-center rounded-full border-4 border-white/40 bg-white text-rose-600 shadow-2xl active:scale-95 disabled:opacity-60 transition-all"
+            className="flex h-16 w-16 items-center justify-center rounded-full border-4 border-white/40 bg-white text-primary shadow-2xl active:scale-[0.96] disabled:opacity-60 transition-[color,background-color,border-color,transform]"
             aria-label={t('camera.capture')}
           >
             {isStarting || isCapturing ? <Loader2 className="h-7 w-7 animate-spin" /> : <Camera className="h-7 w-7" />}
@@ -356,7 +356,7 @@ export function EvidenceCameraView({ label, deviceName, popName, onCancel, onCap
           <button
             type="button"
             onClick={() => void readCurrentLocation().then(setLocation)}
-            className="rounded-xl border border-white/15 bg-white/15 px-3 py-3 font-mono text-[9px] font-bold uppercase tracking-wider backdrop-blur-md active:scale-95 transition-all"
+            className="rounded-[var(--app-radius-control)] border border-white/15 bg-white/15 px-3 py-3 font-mono text-[10px] font-bold uppercase tracking-wider backdrop-blur-md active:scale-[0.96] transition-[color,background-color,border-color,transform]"
           >
             <RefreshCw className="mx-auto mb-1 h-3.5 w-3.5" />
             {t('camera.gps')}

@@ -27,6 +27,7 @@ export type LocaleKey =
   | 'app.regionValidator'
   | 'app.scan'
   | 'app.search'
+  | 'app.skipToContent'
   | 'app.settings'
   | 'app.synced'
   | 'app.validator'
@@ -52,7 +53,9 @@ export type LocaleKey =
   | 'asset.statusUnvalidated'
   | 'asset.statusValid'
   | 'asset.type'
+  | 'asset.typeCount'
   | 'asset.unit'
+  | 'asset.unitCount'
   | 'asset.updated'
   | 'camera.capture'
   | 'camera.directUnavailable'
@@ -104,6 +107,14 @@ export type LocaleKey =
   | 'detail.noHistory'
   | 'detail.noPort'
   | 'detail.portActive'
+  | 'detail.portBroken'
+  | 'detail.portIdle'
+  | 'detail.portReserved'
+  | 'detail.portTotal'
+  | 'detail.portUsed'
+  | 'detail.qrIdentity'
+  | 'detail.qrIdentityDescription'
+  | 'detail.deviceType'
   | 'detail.portOdp'
   | 'detail.partialLoadWarning'
   | 'detail.readOnly'
@@ -128,15 +139,18 @@ export type LocaleKey =
   | 'login.emailUnverifiedDescription'
   | 'login.failed'
   | 'login.failedDescription'
+  | 'login.hidePassword'
   | 'login.invalidCredentials'
   | 'login.invalidRole'
   | 'login.login'
   | 'login.password'
   | 'login.resetPassword'
   | 'login.sessionMissing'
+  | 'login.showPassword'
   | 'login.verifying'
   | 'nav.about'
   | 'nav.logout'
+  | 'nav.notifications'
   | 'nav.profile'
   | 'nav.settings'
   | 'notification.dataReady'
@@ -356,6 +370,7 @@ export type LocaleKey =
   | 'validation.portBrokenNoCustomer'
   | 'validation.portUsedRequired'
   | 'validation.preparingPayload'
+  | 'validation.history'
   | 'validation.previous'
   | 'validation.processing'
   | 'validation.readyApproval'
@@ -415,6 +430,7 @@ const dictionary: Record<AppLocale, Record<LocaleKey, string>> = {
     'app.regionValidator': 'Validator region',
     'app.scan': 'Scan',
     'app.search': 'Search',
+    'app.skipToContent': 'Skip to content',
     'app.settings': 'Settings',
     'app.synced': 'Synced',
     'app.validator': 'Validator',
@@ -440,7 +456,9 @@ const dictionary: Record<AppLocale, Record<LocaleKey, string>> = {
     'asset.statusUnvalidated': 'New',
     'asset.statusValid': 'Valid',
     'asset.type': 'Type',
+    'asset.typeCount': '{count} types',
     'asset.unit': 'unit',
+    'asset.unitCount': '{count} units',
     'asset.updated': 'Updated',
     'camera.capture': 'Capture evidence photo',
     'camera.directUnavailable': 'Direct camera is not available on this device. Use Phone Camera to capture evidence.',
@@ -492,6 +510,14 @@ const dictionary: Record<AppLocale, Record<LocaleKey, string>> = {
     'detail.noHistory': 'No field validation history yet',
     'detail.noPort': 'Device port is not available yet.',
     'detail.portActive': 'Active Port',
+    'detail.portBroken': 'Broken',
+    'detail.portIdle': 'Idle',
+    'detail.portReserved': 'Reserved',
+    'detail.portTotal': 'Total',
+    'detail.portUsed': 'Used',
+    'detail.qrIdentity': 'QR Identity',
+    'detail.qrIdentityDescription': 'Asset identity from the QR label and approved inventory data.',
+    'detail.deviceType': 'Device Type',
     'detail.portOdp': 'Device Ports',
     'detail.partialLoadWarning': 'Some topology, history, or gallery data could not be loaded. The visible data remains read-only from the latest successful server response.',
     'detail.readOnly': 'Read-only detail',
@@ -516,15 +542,18 @@ const dictionary: Record<AppLocale, Record<LocaleKey, string>> = {
     'login.emailUnverifiedDescription': 'Your email is not verified yet. Open the verification email from Syntrix, complete verification, then sign in again.',
     'login.failed': 'Login failed',
     'login.failedDescription': 'Login failed. Check your connection and try again.',
+    'login.hidePassword': 'Hide password',
     'login.invalidCredentials': 'Incorrect email or password.',
     'login.invalidRole': 'This mobile app is only available for validator accounts.',
     'login.login': 'Sign In',
     'login.password': 'Password',
     'login.resetPassword': 'Reset Password',
     'login.sessionMissing': 'Login failed. Session was not received from backend.',
+    'login.showPassword': 'Show password',
     'login.verifying': 'Verifying Login',
     'nav.about': 'About',
     'nav.logout': 'Logout',
+    'nav.notifications': 'Notifications',
     'nav.profile': 'Profile',
     'nav.settings': 'Settings',
     'notification.dataReady': 'Backend data is ready.',
@@ -737,6 +766,7 @@ const dictionary: Record<AppLocale, Record<LocaleKey, string>> = {
     'validation.portBrokenNoCustomer': 'Port marked as broken. Customer and ONT cannot be assigned.',
     'validation.portUsedRequired': 'Used port {port} must have Customer or ONT.',
     'validation.preparingPayload': 'Preparing validation payload...',
+    'validation.history': 'Validation History',
     'validation.previous': 'Prev',
     'validation.processing': 'Processing validation data...',
     'validation.priority': 'Validation Priority',
@@ -802,6 +832,7 @@ const dictionary: Record<AppLocale, Record<LocaleKey, string>> = {
     'app.regionValidator': 'Region validator',
     'app.scan': 'Scan',
     'app.search': 'Cari',
+    'app.skipToContent': 'Lewati ke konten',
     'app.settings': 'Settings',
     'app.synced': 'Tersinkron',
     'app.validator': 'Validator',
@@ -827,7 +858,9 @@ const dictionary: Record<AppLocale, Record<LocaleKey, string>> = {
     'asset.statusUnvalidated': 'Belum',
     'asset.statusValid': 'Valid',
     'asset.type': 'Tipe',
+    'asset.typeCount': '{count} tipe',
     'asset.unit': 'unit',
+    'asset.unitCount': '{count} unit',
     'asset.updated': 'Update',
     'camera.capture': 'Ambil foto evidence',
     'camera.directUnavailable': 'Kamera langsung tidak tersedia di perangkat ini. Gunakan Kamera HP untuk tetap mengambil foto evidence.',
@@ -879,6 +912,14 @@ const dictionary: Record<AppLocale, Record<LocaleKey, string>> = {
     'detail.noHistory': 'Belum ada histori validasi lapangan',
     'detail.noPort': 'Port perangkat belum tersedia.',
     'detail.portActive': 'Port Aktif',
+    'detail.portBroken': 'Rusak',
+    'detail.portIdle': 'Idle',
+    'detail.portReserved': 'Reserved',
+    'detail.portTotal': 'Total',
+    'detail.portUsed': 'Terpakai',
+    'detail.qrIdentity': 'Identitas QR',
+    'detail.qrIdentityDescription': 'Identitas asset dari label QR dan data inventory approved.',
+    'detail.deviceType': 'Tipe Device',
     'detail.portOdp': 'Port Perangkat',
     'detail.partialLoadWarning': 'Sebagian data topologi, histori, atau galeri belum bisa dimuat. Data yang tampil tetap read-only dari server terakhir yang berhasil.',
     'detail.readOnly': 'Detail read-only',
@@ -903,15 +944,18 @@ const dictionary: Record<AppLocale, Record<LocaleKey, string>> = {
     'login.emailUnverifiedDescription': 'Email akun belum diverifikasi. Buka email verifikasi dari Syntrix, selesaikan verifikasi, lalu login kembali.',
     'login.failed': 'Login gagal',
     'login.failedDescription': 'Login gagal. Periksa koneksi lalu coba lagi.',
+    'login.hidePassword': 'Sembunyikan password',
     'login.invalidCredentials': 'Email atau password salah.',
     'login.invalidRole': 'Aplikasi mobile hanya dapat digunakan oleh akun validator.',
     'login.login': 'Masuk',
     'login.password': 'Password',
     'login.resetPassword': 'Reset Password',
     'login.sessionMissing': 'Login gagal. Session tidak diterima dari backend.',
+    'login.showPassword': 'Tampilkan password',
     'login.verifying': 'Memverifikasi Login',
     'nav.about': 'About',
     'nav.logout': 'Logout',
+    'nav.notifications': 'Notifikasi',
     'nav.profile': 'Profile',
     'nav.settings': 'Pengaturan',
     'notification.dataReady': 'Data backend siap digunakan.',
@@ -1124,6 +1168,7 @@ const dictionary: Record<AppLocale, Record<LocaleKey, string>> = {
     'validation.portBrokenNoCustomer': 'Port berstatus rusak. Customer dan ONT tidak dapat diisi.',
     'validation.portUsedRequired': 'Port {port} used wajib punya Customer atau ONT.',
     'validation.preparingPayload': 'Menyiapkan payload validasi...',
+    'validation.history': 'Riwayat Validasi',
     'validation.previous': 'Prev',
     'validation.processing': 'Memproses data validasi...',
     'validation.priority': 'Prioritas Validasi',

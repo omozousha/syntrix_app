@@ -64,8 +64,12 @@ export function AssetBrowserView({
     screen === 'pops'
       ? `${popsCount} POP`
       : screen === 'pop-detail'
-        ? `${selectedPopDeviceTypeSummaries.length} tipe`
-        : `${filteredSelectedPopDevices.length} unit`;
+        ? selectedPopDeviceTypeSummaries.length === 1
+          ? `1 ${t('asset.type')}`
+          : t('asset.typeCount', { count: selectedPopDeviceTypeSummaries.length })
+        : filteredSelectedPopDevices.length === 1
+          ? `1 ${t('asset.unit')}`
+          : t('asset.unitCount', { count: filteredSelectedPopDevices.length });
   const searchPlaceholder =
     screen === 'pops'
       ? t('asset.searchPop')
@@ -80,16 +84,19 @@ export function AssetBrowserView({
   return (
     <motion.main
       key="assets"
+      id="main-content"
+      tabIndex={-1}
       initial={{ opacity: 0, x: 12 }}
       animate={{ opacity: 1, x: 0 }}
       exit={{ opacity: 0, x: -12 }}
       transition={{ duration: 0.18, ease: 'easeOut' }}
-      className="app-page-x app-page-bottom flex-1 space-y-5"
+      className="app-page-x app-page-bottom flex-1 space-y-8"
     >
-      <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-4">
         <AssetBrowserHeader
           countLabel={countLabel}
           screen={screen}
+          selectedPop={selectedPop}
           onBack={screen === 'device-list' ? onBackToPopDetail : onBackToPops}
         />
         <AssetSearchBox placeholder={searchPlaceholder} value={assetSearch} onChange={onSearchChange} />
@@ -129,7 +136,6 @@ export function AssetBrowserView({
               deviceStatusFilter={deviceStatusFilter}
               deviceTypeTitle={deviceTypeTitle}
               filteredDevices={filteredSelectedPopDevices}
-              selectedPop={selectedPop}
               onOpenDevice={onOpenDevice}
               onStatusFilterChange={onStatusFilterChange}
             />

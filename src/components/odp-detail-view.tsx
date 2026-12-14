@@ -596,6 +596,8 @@ export function OdpDetailView({ accessToken, device, pop, regionName, onBack }: 
   return (
     <motion.main
       key="device-detail"
+      id="main-content"
+      tabIndex={-1}
       initial={{ opacity: 0, x: 12 }}
       animate={{ opacity: 1, x: 0 }}
       exit={{ opacity: 0, x: -12 }}
@@ -606,7 +608,7 @@ export function OdpDetailView({ accessToken, device, pop, regionName, onBack }: 
         <button
           type="button"
           onClick={onBack}
-          className="flex items-center gap-2 rounded-xl border border-border/60 bg-card px-3 py-2 text-xs font-medium text-muted-foreground shadow-2xs transition-[color,border-color,transform] hover:border-primary/40 hover:text-foreground active:scale-95 focus-visible:ring-2 focus-visible:ring-ring/50"
+          className="flex items-center gap-2 rounded-[var(--app-radius-control)] border border-border/60 bg-card px-3 py-2 text-xs font-medium text-muted-foreground shadow-2xs transition-[color,border-color,transform] hover:border-primary/40 hover:text-foreground active:scale-[0.96] focus-visible:ring-2 focus-visible:ring-ring"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
           <span>{t('asset.deviceList')}</span>
@@ -617,12 +619,12 @@ export function OdpDetailView({ accessToken, device, pop, regionName, onBack }: 
       {/* Hero Card with Syntrix Vanguard Bezel */}
       <AppCard className="p-5 space-y-5">
         <div className="flex items-start gap-3.5">
-          <div className="flex size-12 shrink-0 items-center justify-center rounded-2xl border border-rose-500/30 bg-rose-500/10 text-rose-500 shadow-xs">
-            <Cpu className="size-6 text-rose-500" />
+          <div className="flex size-12 shrink-0 items-center justify-center rounded-[var(--app-radius-card)] border border-primary/30 bg-primary/10 text-primary shadow-xs">
+            <Cpu className="size-6 text-primary" />
           </div>
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2">
-              <span className="text-xs font-medium text-rose-500">
+              <span className="text-xs font-medium text-primary">
                 {isOdp ? 'ODP DISTRIBUSI' : deviceType}
               </span>
             </div>
@@ -633,36 +635,36 @@ export function OdpDetailView({ accessToken, device, pop, regionName, onBack }: 
 
         {/* Port Utilization Progress Bar Tile */}
         {totalPorts > 0 ? (
-          <div className="rounded-xl border border-border/50 bg-muted/20 p-3 space-y-1.5">
+          <div className="rounded-[var(--app-radius-control)] border border-border/50 bg-muted/20 p-3 space-y-1.5">
             <div className="flex items-center justify-between text-xs">
               <span className="text-xs font-medium text-muted-foreground">Port Utilization</span>
               <span className="font-mono tabular-nums text-xs font-semibold text-foreground">
-                <span className="text-emerald-500">{usedPorts}</span> / {totalPorts} port ({Math.min(100, Math.round((usedPorts / totalPorts) * 100))}%)
+                <span className="text-emerald-700 dark:text-emerald-400">{usedPorts}</span> / {totalPorts} port ({Math.min(100, Math.round((usedPorts / totalPorts) * 100))}%)
               </span>
             </div>
             <div className="h-2 w-full overflow-hidden rounded-full bg-muted/60 border border-border/40">
               <div
-                className="h-full rounded-full bg-emerald-500 transition-[width] duration-500 motion-reduce:transition-none"
+                className="h-full rounded-full bg-emerald-500 transition-[width] duration-300 motion-reduce:transition-none"
                 style={{ width: `${Math.min(100, Math.round((usedPorts / totalPorts) * 100))}%` }}
               />
             </div>
             <div className="flex items-center justify-between font-mono text-xs text-muted-foreground pt-0.5">
               <span>{idlePorts} Idle</span>
-              <span>{usedPorts} Terpakai</span>
+              <span>{usedPorts} {t('detail.portUsed')}</span>
             </div>
           </div>
         ) : (
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-3 gap-2 max-[359px]:grid-cols-2">
             <InfoTile label={isOdp ? t('detail.capacity') : 'Total'} value={totalPorts || '-'} />
-            <InfoTile label={isOdp ? 'Port Aktif' : 'Used'} value={usedPorts || 0} />
-            <InfoTile label="Idle" value={idlePorts || 0} />
+            <InfoTile label={isOdp ? t('detail.portActive') : t('detail.portUsed')} value={usedPorts || 0} />
+            <InfoTile label={t('detail.portIdle')} value={idlePorts || 0} />
           </div>
         )}
       </AppCard>
 
-      <DetailSection title="QR Identity" description="Identitas asset dari label QR dan data inventory approved.">
+      <DetailSection title={t('detail.qrIdentity')} description={t('detail.qrIdentityDescription')}>
         <div className="grid grid-cols-2 gap-2.5">
-          <InfoTile label="Device Type" value={deviceType} />
+          <InfoTile label={t('detail.deviceType')} value={deviceType} />
           <InfoTile label="Inventory ID" value={device.device_id || device.inventory_id} />
           <InfoTile label="Device Name" value={getDeviceName(device)} />
           <InfoTile label="Region" value={regionLabel} />
@@ -741,14 +743,14 @@ export function OdpDetailView({ accessToken, device, pop, regionName, onBack }: 
       ) : null}
 
       <DetailSection title={t('detail.location')}>
-        <div className="app-surface rounded-2xl space-y-4 p-4 sm:p-5">
+        <div className="app-surface rounded-[var(--app-radius-card)] space-y-4 p-4 sm:p-5">
           <div className="flex items-center gap-3">
-            <div className="flex size-10 items-center justify-center rounded-xl bg-rose-500/10 text-rose-500 border border-rose-500/20 shrink-0">
+            <div className="flex size-10 items-center justify-center rounded-[var(--app-radius-control)] bg-primary/10 text-primary border border-primary/20 shrink-0">
               <MapPin className="h-5 w-5" />
             </div>
             <div className="min-w-0">
               <p className="truncate text-sm font-bold text-foreground">{popName}</p>
-              <p className="mt-0.5 font-mono text-xs text-muted-foreground">{location}</p>
+              <p className="mt-0.5 text-xs text-muted-foreground">{location}</p>
             </div>
           </div>
           <div className="grid grid-cols-2 gap-2.5">
@@ -762,18 +764,18 @@ export function OdpDetailView({ accessToken, device, pop, regionName, onBack }: 
                 href={`https://www.google.com/maps/search/?api=1&query=${device.latitude},${device.longitude}`}
                 target="_blank"
                 rel="noreferrer"
-                className="flex h-9 items-center justify-center gap-1.5 rounded-xl border border-border/60 bg-muted/20 text-xs font-medium text-foreground transition-[background-color,transform] hover:bg-muted/40 active:scale-95 focus-visible:ring-2 focus-visible:ring-ring/50"
+                className="flex h-9 items-center justify-center gap-1.5 rounded-[var(--app-radius-control)] border border-border/60 bg-muted/20 text-xs font-medium text-foreground transition-[background-color,transform] hover:bg-muted/40 active:scale-[0.96] focus-visible:ring-2 focus-visible:ring-ring"
               >
-                <MapPin className="size-3 text-rose-500" />
+                <MapPin className="size-3 text-primary" />
                 <span>Google Maps</span>
               </a>
               <a
                 href={`https://waze.com/ul?ll=${device.latitude},${device.longitude}`}
                 target="_blank"
                 rel="noreferrer"
-                className="flex h-9 items-center justify-center gap-1.5 rounded-xl border border-border/60 bg-muted/20 text-xs font-medium text-foreground transition-[background-color,transform] hover:bg-muted/40 active:scale-95 focus-visible:ring-2 focus-visible:ring-ring/50"
+                className="flex h-9 items-center justify-center gap-1.5 rounded-[var(--app-radius-control)] border border-border/60 bg-muted/20 text-xs font-medium text-foreground transition-[background-color,transform] hover:bg-muted/40 active:scale-[0.96] focus-visible:ring-2 focus-visible:ring-ring"
               >
-                <Network className="size-3 text-cyan-500" />
+                <Network className="size-3 text-cyan-700 dark:text-cyan-400" />
                 <span>Waze App</span>
               </a>
             </div>
@@ -782,24 +784,24 @@ export function OdpDetailView({ accessToken, device, pop, regionName, onBack }: 
       </DetailSection>
 
       <DetailSection title={t('detail.miniGallery')}>
-        <div className="app-surface rounded-2xl p-4 sm:p-5">
+        <div className="app-surface rounded-[var(--app-radius-card)] p-4 sm:p-5">
           <div className="mb-3.5 flex items-center justify-between gap-3 border-b border-border/40 pb-3">
             <div>
               <p className="text-xs font-bold text-foreground">{t('detail.imageAttachments')}</p>
-              <p className="font-mono text-xs text-muted-foreground">{t('detail.galleryAvailable', { count: galleryAttachments.length })}</p>
+              <p className="text-xs text-muted-foreground">{t('detail.galleryAvailable', { count: galleryAttachments.length })}</p>
             </div>
-            <div className="flex size-9 items-center justify-center rounded-xl bg-muted/20 text-muted-foreground">
+            <div className="flex size-9 items-center justify-center rounded-[var(--app-radius-control)] bg-muted/20 text-muted-foreground">
               <ImageIcon className="h-4 w-4" />
             </div>
           </div>
           {galleryAttachments.length ? (
             <div
-              className="overflow-y-auto pr-1"
+              className="overflow-y-auto pe-1"
               style={{ maxHeight: GALLERY_VIEWPORT_HEIGHT }}
               onScroll={(event) => setGalleryScrollTop(event.currentTarget.scrollTop)}
             >
               {galleryTopSpacer ? <div style={{ height: galleryTopSpacer }} /> : null}
-              <div className="grid grid-cols-3 gap-2">
+              <div className="grid grid-cols-3 gap-2 max-[359px]:grid-cols-2">
               {visibleGalleryAttachments.map((attachment, index) => {
                 const absoluteIndex = firstGalleryIndex + index;
                 const src = thumbnailUrls[attachment.id];
@@ -808,7 +810,7 @@ export function OdpDetailView({ accessToken, device, pop, regionName, onBack }: 
                     key={attachment.id}
                     type="button"
                     onClick={() => openGalleryAt(absoluteIndex)}
-                    className="overflow-hidden rounded-[var(--app-radius-control)] border border-slate-200 bg-white text-left shadow-[var(--app-shadow-soft)] disabled:opacity-60"
+                    className="overflow-hidden rounded-[var(--app-radius-control)] border border-slate-200 bg-white text-start shadow-neumorphic-light disabled:opacity-60"
                     disabled={!src}
                   >
                     {src ? (
@@ -850,10 +852,10 @@ export function OdpDetailView({ accessToken, device, pop, regionName, onBack }: 
           <div className="app-surface rounded-[var(--app-radius-card)] p-5">
             {portSummary ? (
               <div className="grid grid-cols-2 gap-2 min-[420px]:grid-cols-5">
-                <InfoTile label="Total" value={portSummary.total ?? '-'} className="p-3" />
-                <InfoTile label="Used" value={portSummary.used ?? 0} className="p-3" />
-                <InfoTile label="Idle" value={portSummary.idle ?? 0} className="p-3" />
-                <InfoTile label="Reserved" value={portSummary.reserved ?? 0} className="p-3" />
+                <InfoTile label={t('detail.portTotal')} value={portSummary.total ?? '-'} className="p-3" />
+                <InfoTile label={t('detail.portUsed')} value={portSummary.used ?? 0} className="p-3" />
+                <InfoTile label={t('detail.portIdle')} value={portSummary.idle ?? 0} className="p-3" />
+                <InfoTile label={t('detail.portReserved')} value={portSummary.reserved ?? 0} className="p-3" />
                 <InfoTile label="Down" value={portSummary.down ?? 0} className="p-3" />
               </div>
             ) : (
@@ -864,14 +866,14 @@ export function OdpDetailView({ accessToken, device, pop, regionName, onBack }: 
               )
             )}
             {sortedPorts.length ? (
-              <div className="mt-4 rounded-xl border border-border/60 bg-card p-3">
+              <div className="mt-4 rounded-[var(--app-radius-control)] border border-border/60 bg-card p-3">
                 <div className="mb-2.5 flex items-center justify-between border-b border-border/40 pb-2">
                   <p className="text-xs font-medium text-muted-foreground">Fiber Patch Panel Matrix</p>
                   <div className="flex gap-2 text-xs font-medium">
-                    <span className="flex items-center gap-1 text-emerald-500"><span className="h-1.5 w-1.5 rounded-full bg-emerald-500" /> Used</span>
+                    <span className="flex items-center gap-1 text-emerald-700 dark:text-emerald-400"><span className="h-1.5 w-1.5 rounded-full bg-emerald-500" /> Used</span>
                     <span className="flex items-center gap-1 text-muted-foreground"><span className="h-1.5 w-1.5 rounded-full bg-muted" /> Idle</span>
-                    <span className="flex items-center gap-1 text-amber-500"><span className="h-1.5 w-1.5 rounded-full bg-amber-500" /> Reserved</span>
-                    <span className="flex items-center gap-1 text-rose-500"><span className="h-1.5 w-1.5 rounded-full bg-rose-500" /> Down</span>
+                    <span className="flex items-center gap-1 text-amber-700 dark:text-amber-400"><span className="h-1.5 w-1.5 rounded-full bg-amber-500" /> Reserved</span>
+                    <span className="flex items-center gap-1 text-rose-600 dark:text-rose-400"><span className="h-1.5 w-1.5 rounded-full bg-rose-500" /> Down</span>
                   </div>
                 </div>
                 <div className="grid grid-cols-2 gap-2 min-[390px]:grid-cols-4">
@@ -879,7 +881,7 @@ export function OdpDetailView({ accessToken, device, pop, regionName, onBack }: 
                     const status = String(port.status || 'idle').toLowerCase();
                     const customer = port.customer_id ? customersById.get(port.customer_id) : null;
                     return (
-                      <div key={port.id} className={cx('rounded-xl border p-2.5 shadow-2xs transition-colors', getPortStatusTone(port.status))}>
+                      <div key={port.id} className={cx('rounded-[var(--app-radius-control)] border p-2.5 shadow-2xs transition-colors', getPortStatusTone(port.status))}>
                         <div className="flex items-center justify-between gap-1.5">
                           <span className="font-mono text-xs font-bold text-foreground truncate">{port.port_label || `#${port.port_index || '-'}`}</span>
                           <span className={cx('h-2.5 w-2.5 shrink-0 rounded-full shadow-2xs', getPortStatusClass(port.status))} />
@@ -905,21 +907,21 @@ export function OdpDetailView({ accessToken, device, pop, regionName, onBack }: 
         <DetailSection title={t('detail.history')}>
           <div className="space-y-3">
             {latestRequest ? (
-              <AppAlert tone="info" className="rounded-2xl p-4">
+              <AppAlert tone="info" className="rounded-[var(--app-radius-card)] p-4">
                 <div className="flex gap-3">
-                  <Network className="mt-0.5 h-5 w-5 shrink-0 text-rose-500" />
+                  <Network className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
                   <div>
-                    <h3 className="text-sm font-black text-slate-800">{t('detail.requestStatus')}</h3>
+                    <h3 className="text-sm font-semibold text-foreground">{t('detail.requestStatus')}</h3>
                     <p className="mt-1 text-xs font-bold leading-relaxed text-muted-foreground">
                       {latestRequest.request_id || latestRequest.id} - {latestRequest.current_status || '-'} - Update {formatRelativeDate(latestRequest.updated_at || latestRequest.created_at)}
                     </p>
                     <div className="mt-3 grid gap-1 text-xs font-medium leading-relaxed text-muted-foreground">
-                      <p>Validator: <span className="font-black text-slate-700">{getActorLabel(latestRequest.submitted_by_name, latestRequest.submitted_by_email, latestRequest.submitted_by_user_code)}</span></p>
+                      <p>Validator: <span className="font-semibold text-muted-foreground">{getActorLabel(latestRequest.submitted_by_name, latestRequest.submitted_by_email, latestRequest.submitted_by_user_code)}</span></p>
                       {latestRequest.adminregion_actor_name || latestRequest.adminregion_actor_email ? (
-                        <p>Adminregion: <span className="font-black text-slate-700">{getActorLabel(latestRequest.adminregion_actor_name, latestRequest.adminregion_actor_email, latestRequest.adminregion_actor_user_code)}</span>{latestRequest.adminregion_action_at ? ` - ${formatRelativeDate(latestRequest.adminregion_action_at)}` : ''}</p>
+                        <p>Adminregion: <span className="font-semibold text-muted-foreground">{getActorLabel(latestRequest.adminregion_actor_name, latestRequest.adminregion_actor_email, latestRequest.adminregion_actor_user_code)}</span>{latestRequest.adminregion_action_at ? ` - ${formatRelativeDate(latestRequest.adminregion_action_at)}` : ''}</p>
                       ) : null}
                       {latestRequest.superadmin_actor_name || latestRequest.superadmin_actor_email ? (
-                        <p>Superadmin: <span className="font-black text-slate-700">{getActorLabel(latestRequest.superadmin_actor_name, latestRequest.superadmin_actor_email, latestRequest.superadmin_actor_user_code)}</span>{latestRequest.superadmin_action_at ? ` - ${formatRelativeDate(latestRequest.superadmin_action_at)}` : ''}</p>
+                        <p>Superadmin: <span className="font-semibold text-muted-foreground">{getActorLabel(latestRequest.superadmin_actor_name, latestRequest.superadmin_actor_email, latestRequest.superadmin_actor_user_code)}</span>{latestRequest.superadmin_action_at ? ` - ${formatRelativeDate(latestRequest.superadmin_action_at)}` : ''}</p>
                       ) : null}
                     </div>
                   </div>
@@ -928,23 +930,23 @@ export function OdpDetailView({ accessToken, device, pop, regionName, onBack }: 
             ) : null}
             {validationHistory.length ? (
               validationHistory.map((record) => (
-                <div key={record.id} className="rounded-[var(--app-radius-card)] border border-slate-200 bg-white p-4 shadow-[var(--app-shadow-soft)]">
+                <div key={record.id} className="rounded-[var(--app-radius-card)] border border-border bg-card p-4 shadow-liquid">
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
-                      <p className="text-sm font-black text-slate-800">{record.validation_id || record.id}</p>
+                      <p className="text-sm font-semibold text-foreground">{record.validation_id || record.id}</p>
                       <p className="mt-1 text-xs font-bold text-muted-foreground">{formatRelativeDate(record.validated_at || record.created_at)}</p>
                       <p className="mt-1 text-xs font-semibold text-muted-foreground">
                         {t('detail.validator')}: {getValidatorLabel(record)}
                       </p>
                       {record.adminregion_actor_name || record.adminregion_actor_email ? (
                         <p className="mt-1 text-xs font-medium text-muted-foreground">
-                          Adminregion: <span className="font-black text-muted-foreground">{getActorLabel(record.adminregion_actor_name, record.adminregion_actor_email, record.adminregion_actor_user_code)}</span>
+                          Adminregion: <span className="font-semibold text-muted-foreground">{getActorLabel(record.adminregion_actor_name, record.adminregion_actor_email, record.adminregion_actor_user_code)}</span>
                           {record.adminregion_action_at ? ` - ${formatRelativeDate(record.adminregion_action_at)}` : ''}
                         </p>
                       ) : null}
                       {record.superadmin_actor_name || record.superadmin_actor_email ? (
                         <p className="mt-1 text-xs font-medium text-muted-foreground">
-                          Superadmin: <span className="font-black text-muted-foreground">{getActorLabel(record.superadmin_actor_name, record.superadmin_actor_email, record.superadmin_actor_user_code)}</span>
+                          Superadmin: <span className="font-semibold text-muted-foreground">{getActorLabel(record.superadmin_actor_name, record.superadmin_actor_email, record.superadmin_actor_user_code)}</span>
                           {record.superadmin_action_at ? ` - ${formatRelativeDate(record.superadmin_action_at)}` : ''}
                         </p>
                       ) : null}
@@ -977,11 +979,11 @@ export function OdpDetailView({ accessToken, device, pop, regionName, onBack }: 
         </DetailSection>
       ) : null}
 
-      <AppAlert tone="info" className="rounded-2xl p-4">
+      <AppAlert tone="info" className="rounded-[var(--app-radius-card)] p-4">
         <div className="flex gap-3">
-          <Network className="mt-0.5 h-5 w-5 shrink-0 text-rose-500" />
+          <Network className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
           <div>
-            <h3 className="text-sm font-black text-slate-800">{t('detail.readOnly')}</h3>
+            <h3 className="text-sm font-semibold text-foreground">{t('detail.readOnly')}</h3>
             <p className="mt-1 text-xs font-bold leading-relaxed text-muted-foreground">
               {t('detail.readOnlyDescription')}
             </p>
@@ -1003,7 +1005,7 @@ export function OdpDetailView({ accessToken, device, pop, regionName, onBack }: 
             <button
               type="button"
               onClick={() => setActiveGalleryId(null)}
-              className="absolute right-3 top-3 z-10 flex h-10 w-10 items-center justify-center rounded-2xl bg-white/90 text-slate-900 shadow-lg"
+              className="absolute end-3 top-3 z-10 flex h-10 w-10 items-center justify-center rounded-[var(--app-radius-control)] bg-white/90 text-slate-900 shadow-lg"
               aria-label={t('detail.closePreview')}
             >
               <X className="h-5 w-5" />
@@ -1013,7 +1015,7 @@ export function OdpDetailView({ accessToken, device, pop, regionName, onBack }: 
                 <button
                   type="button"
                   onClick={() => moveGallery(-1)}
-                  className="absolute left-3 top-1/2 z-10 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-2xl bg-white/90 text-slate-900 shadow-lg"
+                  className="absolute start-3 top-1/2 z-10 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-[var(--app-radius-control)] bg-white/90 text-slate-900 shadow-lg"
                   aria-label={t('validation.previous')}
                 >
                   <ChevronLeft className="h-6 w-6" />
@@ -1021,7 +1023,7 @@ export function OdpDetailView({ accessToken, device, pop, regionName, onBack }: 
                 <button
                   type="button"
                   onClick={() => moveGallery(1)}
-                  className="absolute right-3 top-1/2 z-10 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-2xl bg-white/90 text-slate-900 shadow-lg"
+                  className="absolute end-3 top-1/2 z-10 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-[var(--app-radius-control)] bg-white/90 text-slate-900 shadow-lg"
                   aria-label={t('validation.next')}
                 >
                   <ChevronRight className="h-6 w-6" />
@@ -1031,7 +1033,7 @@ export function OdpDetailView({ accessToken, device, pop, regionName, onBack }: 
             <img
               src={toWebViewImageSrc(fullGalleryUrls[activeGallery.id] || thumbnailUrls[activeGallery.id])}
               alt={activeGallery.name || t('detail.gallery')}
-              className="max-h-[70vh] w-full select-none object-contain"
+              className="max-h-[70vh] supports-[height:100dvh]:max-h-[70dvh] w-full select-none object-contain"
               onPointerDown={startGalleryLongPress}
               onPointerUp={clearLongPressTimer}
               onPointerCancel={clearLongPressTimer}
@@ -1056,7 +1058,7 @@ export function OdpDetailView({ accessToken, device, pop, regionName, onBack }: 
                 <button
                   type="button"
                   onClick={() => setShowGalleryActions(false)}
-                  className="rounded-2xl border border-border/60 bg-card px-4 py-3 text-sm font-medium text-muted-foreground transition-colors focus-visible:ring-2 focus-visible:ring-ring/50"
+                  className="rounded-[var(--app-radius-control)] border border-border/60 bg-card px-4 py-3 text-sm font-medium text-muted-foreground transition-colors focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   {t('about.close')}
                 </button>
@@ -1064,7 +1066,7 @@ export function OdpDetailView({ accessToken, device, pop, regionName, onBack }: 
                   type="button"
                   onClick={() => void saveActiveGalleryToDownloads()}
                   disabled={savingGallery}
-                  className="inline-flex items-center justify-center gap-2 rounded-2xl bg-rose-600 px-4 py-3 text-sm font-semibold text-white shadow-lg shadow-rose-500/20 transition-colors disabled:opacity-60 focus-visible:ring-2 focus-visible:ring-ring/50"
+                  className="inline-flex items-center justify-center gap-2 rounded-[var(--app-radius-control)] bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground shadow-lg shadow-primary/20 transition-colors disabled:opacity-60 focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   <Download className="h-4 w-4" />
                   {savingGallery ? 'Saving...' : 'Save'}

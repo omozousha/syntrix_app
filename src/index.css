@@ -1,6 +1,48 @@
 @import "tailwindcss";
 
+/* Self-hosted (public/fonts, latin subset) so the app renders its real typefaces
+   offline on field devices. Both files are variable fonts covering 400-700. */
+@font-face {
+  font-family: "Space Grotesk";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("/fonts/SpaceGrotesk-latin.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Fira Code";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("/fonts/FiraCode-latin.woff2") format("woff2");
+}
+
 @custom-variant dark (&:is([data-app-theme="dark"] *));
+
+/* Map the semantic tokens into Tailwind's color namespace. `inline` keeps the
+   var() reference so dark-mode overrides resolve at use time. */
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+}
 
 @theme {
   --font-sans: "Space Grotesk", Inter, ui-sans-serif, system-ui, -apple-system, sans-serif;
@@ -121,42 +163,35 @@
     scroll-behavior: smooth;
   }
 
-  .glass-card {
-    background: var(--card);
-    border: 1px solid var(--border);
-    box-shadow: var(--shadow-xs);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
-  }
-
   .glass-inset {
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), inset 0 -1px 0 rgba(0, 0, 0, 0.15);
   }
 
+  /* Double-bezel: inner radius = outer - padding (concentric). */
   .bezel-outer {
     border: 1px solid var(--border);
     background: var(--muted);
-    border-radius: 1.75rem;
+    border-radius: var(--app-radius-sheet);
     padding: 0.35rem;
   }
 
   .bezel-inner {
     border: 1px solid var(--border);
     background: var(--card);
-    border-radius: 1.4rem;
-    box-shadow: var(--shadow-xs);
+    border-radius: calc(var(--app-radius-sheet) - 0.35rem);
+    box-shadow: var(--shadow-card);
   }
 
   .app-surface {
     background: var(--card);
     border: 1px solid var(--border);
-    box-shadow: var(--shadow-xs);
+    box-shadow: var(--shadow-card);
   }
 
   .app-surface-compact {
     background: var(--card);
     border: 1px solid var(--border);
-    box-shadow: var(--shadow-2xs);
+    box-shadow: var(--app-shadow-soft);
   }
 
   .app-label {
@@ -193,95 +228,127 @@
 
   .field-input:focus-visible {
     border-color: var(--ring);
-    /* --ring is already translucent rgba; avoid color-mix() for old WebViews. */
-    box-shadow: 0 0 0 3px var(--ring);
+    /* 2px solid ring: --ring is opaque, so a wide translucent halo is gone. */
+    box-shadow: 0 0 0 2px var(--ring);
   }
 }
+
+/* Tailwind v4 sets `--tw-gradient-position` with an `in oklab` interpolation
+   hint, which old Android WebViews (Chrome < 111) cannot parse — the whole
+   background-image is dropped and `bg-gradient-to-*` renders nothing.
+   Unlayered declarations win over the layered utility, so re-declaring the
+   position without the hint restores the gradient everywhere. */
+.bg-gradient-to-t { --tw-gradient-position: to top; }
+.bg-gradient-to-tr { --tw-gradient-position: to top right; }
+.bg-gradient-to-r { --tw-gradient-position: to right; }
+.bg-gradient-to-br { --tw-gradient-position: to bottom right; }
+.bg-gradient-to-b { --tw-gradient-position: to bottom; }
+.bg-gradient-to-bl { --tw-gradient-position: to bottom left; }
+.bg-gradient-to-l { --tw-gradient-position: to left; }
+.bg-gradient-to-tl { --tw-gradient-position: to top left; }
 
 @layer base {
   :root {
     --safe-area-top: env(safe-area-inset-top, 0px);
     --safe-area-bottom: env(safe-area-inset-bottom, 0px);
 
-    /* Light Mode Tokens - Synchronized with Syntrix Frontend */
-    --background: #f8fafc;
-    --foreground: #0f172a;
-    --card: #ffffff;
-    --card-foreground: #0f172a;
-    --popover: #ffffff;
-    --popover-foreground: #0f172a;
+    /* Minimal Futuristic Luxury — light */
+    --background: #F4F6FA;
+    --foreground: #2C313F;
+    --card: #FFFFFF;
+    --card-foreground: #2C313F;
+    --popover: #FFFFFF;
+    --popover-foreground: #2C313F;
 
-    --primary: #e11d48;
-    --primary-foreground: #ffffff;
+    --primary: #6A5CD2;
+    --primary-foreground: #FFFFFF;
 
-    --secondary: #f1f5f9;
-    --secondary-foreground: #0f172a;
-    --muted: #f1f5f9;
-    --muted-foreground: #64748b;
-    --accent: #e0f2fe;
-    --accent-foreground: #0369a1;
+    --secondary: #F6F5FA;
+    --secondary-foreground: #2C313F;
+    --muted: #F6F5FA;
+    --muted-foreground: #4B5563;
+    --accent: #EDEBFA;
+    --accent-foreground: #4A3FA8;
 
-    --destructive: #f43f5e;
-    --destructive-foreground: #ffffff;
+    --destructive: #DC2626;
+    --destructive-foreground: #FFFFFF;
 
-    --border: #e2e8f0;
-    --input: #e2e8f0;
-    --ring: rgba(225, 29, 72, 0.4);
+    --border: #E5E7EE;
+    --input: #E5E7EE;
+    --ring: #6A5CD2;
+
+    /* Plan aliases (documented names) */
+    --surface: var(--card);
+    --surface-muted: var(--muted);
+    --text-primary: var(--foreground);
+    --text-secondary: var(--muted-foreground);
+    --shadow-card: var(--app-shadow-card);
+    --radius-card: var(--app-radius-card);
+    --radius-button: var(--app-radius-control);
 
     --app-bg: var(--background);
     --app-surface: var(--card);
-    --app-surface-compact: var(--card);
+    --app-surface-compact: var(--muted);
     --app-border: var(--border);
     --app-border-subtle: var(--border);
     --app-primary: var(--primary);
-    --app-shadow-card: 0 10px 24px -2px rgba(15, 23, 42, 0.05);
-    --app-shadow-soft: 0 4px 14px -2px rgba(15, 23, 42, 0.04);
+    --app-shadow-card: 0 6px 20px rgba(80, 87, 120, 0.07), 0 2px 6px rgba(80, 87, 120, 0.04);
+    --app-shadow-soft: 0 2px 6px rgba(80, 87, 120, 0.04);
     --app-shadow-inner: inset 0 1px 2px rgba(15, 23, 42, 0.03);
 
-    /* Shape lock: cards 16, controls 12, sheets 28. */
-    --app-radius-card: 1rem;
+    /* Shape lock: cards 18, controls 12, sheets 28. */
+    --app-radius-card: 1.125rem;
     --app-radius-control: 0.75rem;
     --app-radius-sheet: 1.75rem;
   }
 
   [data-app-theme="dark"],
   .dark {
-    /* Dark Mode Tokens - Syntrix Dark Obsidian (Synchronized with Frontend) */
-    --background: #070b14;
-    --foreground: #f8fafc;
-    --card: #0f172a;
-    --card-foreground: #f8fafc;
-    --popover: #0f172a;
-    --popover-foreground: #f8fafc;
+    /* Minimal Futuristic Luxury — dark */
+    --background: #0F172A;
+    --foreground: #F8FAFC;
+    --card: #1E293B;
+    --card-foreground: #F8FAFC;
+    --popover: #1E293B;
+    --popover-foreground: #F8FAFC;
 
-    --primary: #e11d48;
-    --primary-foreground: #ffffff;
+    --primary: #A99DF5;
+    --primary-foreground: #0F172A;
 
-    --secondary: #1e293b;
-    --secondary-foreground: #f8fafc;
-    --muted: #1e293b;
-    --muted-foreground: #94a3b8;
-    --accent: #0c4a6e;
-    --accent-foreground: #38bdf8;
+    --secondary: #263449;
+    --secondary-foreground: #F8FAFC;
+    --muted: #263449;
+    --muted-foreground: #94A3B8;
+    --accent: #2A2A4A;
+    --accent-foreground: #C5BEE7;
 
-    --destructive: #f43f5e;
-    --destructive-foreground: #ffffff;
+    --destructive: #F87171;
+    --destructive-foreground: #0F172A;
 
-    --border: rgba(255, 255, 255, 0.08);
-    --input: rgba(255, 255, 255, 0.08);
-    --ring: rgba(225, 29, 72, 0.4);
+    --border: #334155;
+    --input: #334155;
+    --ring: #A99DF5;
+
+    /* Plan aliases (documented names) — mirrored from :root so they resolve per theme */
+    --surface: var(--card);
+    --surface-muted: var(--muted);
+    --text-primary: var(--foreground);
+    --text-secondary: var(--muted-foreground);
+    --shadow-card: var(--app-shadow-card);
+    --radius-card: var(--app-radius-card);
+    --radius-button: var(--app-radius-control);
 
     --app-bg: var(--background);
     --app-surface: var(--card);
-    --app-surface-compact: var(--card);
+    --app-surface-compact: var(--muted);
     --app-border: var(--border);
     --app-border-subtle: var(--border);
     --app-primary: var(--primary);
-    --app-shadow-card: 0 16px 36px -4px rgba(0, 0, 0, 0.45);
-    --app-shadow-soft: 0 8px 20px -2px rgba(0, 0, 0, 0.35);
+    --app-shadow-card: 0 6px 20px rgba(0, 0, 0, 0.4), 0 2px 6px rgba(0, 0, 0, 0.3);
+    --app-shadow-soft: 0 2px 6px rgba(0, 0, 0, 0.3);
     --app-shadow-inner: inset 0 1px 1px rgba(255, 255, 255, 0.06);
 
-    --app-radius-card: 1rem;
+    --app-radius-card: 1.125rem;
     --app-radius-control: 0.75rem;
     --app-radius-sheet: 1.75rem;
   }
@@ -291,12 +358,21 @@
   #root {
     min-height: 100%;
     min-height: 100dvh;
-    overflow-x: hidden;
-    overflow-y: auto;
+    /* clip, not hidden: hidden forces overflow-y to auto, which makes the body a
+       scroll container and kills position: sticky headers. */
+    overflow-x: clip;
+    /* Keeps anchored/focused targets clear of the sticky SecondaryScreenHeader. */
+    scroll-padding-block-start: 4rem;
     overscroll-behavior-x: none;
     overscroll-behavior-y: auto;
     background: var(--background);
     color: var(--foreground);
+  }
+
+  /* Route-change / skip-link focus target (tabIndex -1): the skip link itself
+     carries the visible focus indicator, so the main landmark gets no ring. */
+  #main-content:focus {
+    outline: none;
   }
 
   body {
@@ -341,10 +417,6 @@
     background-image: none !important;
   }
 
-  /* Tailwind's `bg-background` utility sets background-color as a
-     custom property (v4 resolves --background). The !important above
-     covers it; the extra selectors here guard against any utility
-     class the scanner overlay's ancestors might carry. */
   body.barcode-scanner-active .bg-background {
     background-color: transparent !important;
   }

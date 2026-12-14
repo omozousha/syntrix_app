@@ -26,22 +26,22 @@ export function AppLoader({
         className
       )}
     >
-      <div className="flex items-center justify-center gap-1.5">
+      <div className="flex items-center justify-center gap-1.5" aria-hidden="true">
         {dotDelays.map((delay) => (
           <motion.span
             key={delay}
             animate={{ opacity: [0.25, 1, 0.25], y: [0, -3, 0] }}
             transition={{ repeat: Infinity, duration: 0.9, delay, ease: 'easeInOut' }}
             className={cx(
-              'rounded-full bg-rose-500',
+              'rounded-full bg-primary',
               variant === 'inline' ? 'h-1.5 w-1.5' : 'h-2 w-2'
             )}
           />
         ))}
       </div>
-      <div className={variant === 'inline' ? 'min-w-0' : undefined}>
+      <div role="status" aria-live="polite" aria-atomic="true" className={variant === 'inline' ? 'min-w-0' : undefined}>
         <p className={cx(
-          'font-mono font-bold  text-muted-foreground',
+          'font-bold  text-muted-foreground',
           variant === 'inline' ? 'text-xs' : 'text-xs'
         )}>
           {label}
@@ -58,20 +58,16 @@ export function AppLoader({
   if (variant === 'screen') {
     return (
       <div className="app-shell relative z-10 mx-auto flex min-h-[100dvh] items-center justify-center px-6">
-        <div className="rounded-[var(--app-radius-card)] border border-border/40 bg-muted/10 p-1 shadow-2xs">
-          <div className="rounded-[var(--app-radius-card)] border border-border/60 bg-card p-6 shadow-sm">
-            {content}
-          </div>
+        <div className="rounded-[var(--app-radius-card)] border border-border/60 bg-card p-6 shadow-liquid">
+          {content}
         </div>
       </div>
     );
   }
 
   return (
-    <div className="rounded-[var(--app-radius-card)] border border-border/40 bg-muted/10 p-1 shadow-2xs">
-      <div className="rounded-[var(--app-radius-card)] border border-border/60 bg-card p-5 shadow-xs">
-        {content}
-      </div>
+    <div className="rounded-[var(--app-radius-card)] border border-border/60 bg-card p-5 shadow-liquid">
+      {content}
     </div>
   );
 }

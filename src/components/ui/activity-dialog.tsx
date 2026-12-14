@@ -1,7 +1,7 @@
 import { AlertTriangle, CheckCircle2, Info, Loader2, X, XCircle } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useLocale } from '../../lib/locale';
-import { AppButton, cx } from './app-ui';
+import { AppButton, cx, useEscapeKey, useFocusTrap } from './app-ui';
 
 export type ActivityDialogTone = 'info' | 'success' | 'error' | 'warning' | 'loading';
 
@@ -18,27 +18,27 @@ type ActivityDialogProps = {
 
 const toneConfig: Record<ActivityDialogTone, { iconClass: string; titleClass: string; icon: typeof Info }> = {
   info: {
-    iconClass: 'border-cyan-500/30 bg-cyan-500/10 text-cyan-500',
+    iconClass: 'border-cyan-500/30 bg-cyan-500/10 text-cyan-700 dark:text-cyan-400',
     titleClass: 'text-foreground',
     icon: Info,
   },
   success: {
-    iconClass: 'border-emerald-500/30 bg-emerald-500/10 text-emerald-500',
-    titleClass: 'text-emerald-500',
+    iconClass: 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400',
+    titleClass: 'text-emerald-700 dark:text-emerald-400',
     icon: CheckCircle2,
   },
   error: {
-    iconClass: 'border-rose-500/30 bg-rose-500/10 text-rose-500',
-    titleClass: 'text-rose-500',
+    iconClass: 'border-rose-500/30 bg-rose-500/10 text-rose-600 dark:text-rose-400',
+    titleClass: 'text-rose-600 dark:text-rose-400',
     icon: XCircle,
   },
   warning: {
-    iconClass: 'border-amber-500/30 bg-amber-500/10 text-amber-500',
-    titleClass: 'text-amber-500',
+    iconClass: 'border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-400',
+    titleClass: 'text-amber-700 dark:text-amber-400',
     icon: AlertTriangle,
   },
   loading: {
-    iconClass: 'border-rose-500/30 bg-rose-500/10 text-rose-500',
+    iconClass: 'border-primary/30 bg-primary/10 text-primary',
     titleClass: 'text-foreground',
     icon: Loader2,
   },
@@ -58,6 +58,8 @@ export function ActivityDialog({
   const config = toneConfig[tone];
   const Icon = config.icon;
   const canClose = tone !== 'loading' && Boolean(onClose);
+  useEscapeKey(() => onClose?.(), open && canClose);
+  const dialogRef = useFocusTrap<HTMLDivElement>(open);
 
   return (
     <AnimatePresence>
@@ -70,14 +72,17 @@ export function ActivityDialog({
           role="dialog"
           aria-modal="true"
           aria-labelledby="activity-dialog-title"
+          aria-describedby={description ? 'activity-dialog-description' : undefined}
         >
           <button
             type="button"
             aria-label={t('about.close')}
             className="absolute inset-0"
+            tabIndex={-1}
             onClick={canClose && closeOnBackdrop ? onClose : undefined}
           />
           <motion.div
+            ref={dialogRef}
             initial={{ y: 20, scale: 0.95, opacity: 0 }}
             animate={{ y: 0, scale: 1, opacity: 1 }}
             exit={{ y: 20, scale: 0.95, opacity: 0 }}
@@ -88,22 +93,22 @@ export function ActivityDialog({
               <button
                 type="button"
                 onClick={onClose}
-                className="absolute right-4 top-4 flex h-8 w-8 items-center justify-center rounded-xl border border-border/60 bg-muted/20 text-muted-foreground hover:bg-muted/40 transition-colors"
+                className="absolute end-4 top-4 flex h-11 w-11 items-center justify-center rounded-[var(--app-radius-control)] border border-border/60 bg-muted/20 text-muted-foreground hover:bg-muted/40 transition-colors"
                 aria-label={t('about.close')}
               >
                 <X className="h-4 w-4" />
               </button>
             ) : null}
 
-            <div className={cx('mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl border shadow-inner', config.iconClass)}>
-              <Icon className={cx('h-7 w-7', tone === 'loading' && 'animate-spin')} />
+            <div className={cx('mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-[var(--app-radius-card)] border shadow-inner', config.iconClass)}>
+              <Icon className={cx('h-7 w-7', tone === 'loading' && 'animate-spin')} aria-hidden="true" />
             </div>
             <h3 id="activity-dialog-title" className={cx('text-lg font-bold tracking-tight', config.titleClass)}>
               {title}
             </h3>
-            {description ? <p className="mt-2 text-xs leading-relaxed text-muted-foreground">{description}</p> : null}
+            {description ? <p id="activity-dialog-description" className="mt-2 text-xs leading-relaxed text-muted-foreground">{description}</p> : null}
             {detail ? (
-              <div className="mt-4 rounded-xl border border-border/60 bg-muted/20 p-3 text-left font-mono text-xs leading-relaxed text-foreground">
+              <div className="mt-4 rounded-[var(--app-radius-control)] border border-border/60 bg-muted/20 p-3 text-start text-xs leading-relaxed text-foreground">
                 {detail}
               </div>
             ) : null}

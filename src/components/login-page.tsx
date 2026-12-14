@@ -37,6 +37,7 @@ export function LoginPage({ authError, onLogin }: LoginPageProps) {
 
   const handleLogin = async (event: FormEvent) => {
     event.preventDefault();
+    if (isLoading) return;
     triggerHapticFeedback(15);
     setIsLoading(true);
     setErrorMessage('');
@@ -94,14 +95,14 @@ export function LoginPage({ authError, onLogin }: LoginPageProps) {
             initial={{ scale: 0.85, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
             transition={{ type: 'spring', damping: 20 }}
-            className="flex size-18 items-center justify-center rounded-2xl border border-rose-500/30 bg-gradient-to-tr from-rose-600 to-red-500 shadow-xl shadow-rose-600/25"
+            className="flex size-18 items-center justify-center rounded-[var(--app-radius-card)] border border-primary/30 bg-primary shadow-xl shadow-primary/25"
           >
-            <Network className="size-9 text-white drop-shadow-xs" />
+            <Network className="size-9 text-primary-foreground drop-shadow-xs" />
           </motion.div>
 
           <div>
             <h1 className="text-2xl font-bold tracking-tight text-foreground">SYNTRIX-ONE</h1>
-            <p className="font-mono text-xs text-muted-foreground mt-0.5">
+            <p className="text-xs text-muted-foreground mt-0.5">
               Mobile Validator Workspace
             </p>
           </div>
@@ -112,15 +113,15 @@ export function LoginPage({ authError, onLogin }: LoginPageProps) {
           initial={{ y: 20, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
           transition={{ type: 'spring', damping: 24, stiffness: 300, delay: 0.1 }}
-          className="rounded-[var(--app-radius-sheet)] border border-border/40 bg-muted/10 p-2 shadow-xs"
+          className="rounded-[calc(var(--app-radius-card)+0.5rem)] border border-border/40 bg-muted/10 p-2 shadow-liquid"
         >
-          <div className="space-y-5 rounded-[var(--app-radius-card)] border border-border/60 bg-card p-6 shadow-sm">
+          <div className="space-y-5 rounded-[var(--app-radius-card)] border border-border/60 bg-card p-6 shadow-liquid">
             <div className="border-b border-border/40 pb-3">
               <div className="flex items-center gap-2">
-                <ShieldCheck className="size-4 text-rose-500" />
+                <ShieldCheck className="size-4 text-primary" />
                 <h2 className="text-sm font-bold text-foreground">Masuk ke Akun Validator</h2>
               </div>
-              <p className="font-mono text-xs text-muted-foreground mt-0.5">
+              <p className="text-xs text-muted-foreground mt-0.5">
                 Gunakan kredensial akun validator region Anda.
               </p>
             </div>
@@ -133,6 +134,10 @@ export function LoginPage({ authError, onLogin }: LoginPageProps) {
                 onChange={(event) => setEmail(event.target.value)}
                 placeholder="validator.region@syntrix.local"
                 icon={<Mail className="h-4 w-4" />}
+                name="email"
+                autoComplete="email"
+                inputMode="email"
+                spellCheck={false}
                 required
               />
 
@@ -143,14 +148,18 @@ export function LoginPage({ authError, onLogin }: LoginPageProps) {
                 onChange={(event) => setPassword(event.target.value)}
                 placeholder="••••••••"
                 icon={<Lock className="h-4 w-4" />}
+                name="password"
+                autoComplete="current-password"
+                spellCheck={false}
                 required
                 endAdornment={
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
-                    className="text-muted-foreground transition-colors hover:text-rose-500"
+                    className="flex size-9 items-center justify-center text-muted-foreground transition-colors hover:text-primary"
+                    aria-label={showPassword ? t('login.hidePassword') : t('login.showPassword')}
                   >
-                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    {showPassword ? <EyeOff className="w-4 h-4" aria-hidden="true" /> : <Eye className="w-4 h-4" aria-hidden="true" />}
                   </button>
                 }
               />
@@ -160,13 +169,13 @@ export function LoginPage({ authError, onLogin }: LoginPageProps) {
               ) : null}
 
               <AppButton
-                disabled={isLoading}
+                aria-disabled={isLoading}
                 type="submit"
                 fullWidth
-                className="py-3.5 tracking-wider font-bold"
+                className="py-3.5 tracking-wider font-bold aria-disabled:pointer-events-none aria-disabled:opacity-60"
               >
                 {isLoading ? (
-                  <div className="flex gap-1.5 overflow-hidden">
+                  <div className="flex gap-1.5 overflow-hidden" aria-hidden="true">
                     {[0, 0.2, 0.4].map((delay) => (
                       <motion.span
                         key={delay}
@@ -176,12 +185,9 @@ export function LoginPage({ authError, onLogin }: LoginPageProps) {
                       />
                     ))}
                   </div>
-                ) : (
-                  <>
-                    <span>{t('login.login')}</span>
-                    <ChevronRight className="h-4 w-4" />
-                  </>
-                )}
+                ) : null}
+                <span>{t('login.login')}</span>
+                <ChevronRight className="h-4 w-4" aria-hidden="true" />
               </AppButton>
             </form>
           </div>

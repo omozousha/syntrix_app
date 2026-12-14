@@ -44,19 +44,19 @@ export function NotificationPanel({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -8, scale: 0.96 }}
             transition={{ type: 'spring', damping: 25, stiffness: 350 }}
-            className="absolute left-3 right-3 top-[calc(100%+4px)] z-50 overflow-hidden rounded-[var(--app-radius-card)] border border-border/60 bg-card/95 shadow-2xl backdrop-blur-2xl"
+            className="absolute inset-x-3 top-[calc(100%+4px)] z-50 overflow-hidden rounded-[var(--app-radius-card)] border border-border/60 bg-card shadow-2xl"
           >
             {/* Header */}
             <div className="p-4 border-b border-border/40 flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <Bell className="size-4 text-rose-500" aria-hidden="true" />
+                <Bell className="size-4 text-primary" aria-hidden="true" />
                 <h3 className="text-sm font-semibold text-foreground">Notifikasi Sistem</h3>
               </div>
               <button
                 type="button"
                 onClick={onMarkAllRead}
                 disabled={!notifications.length}
-                className="flex items-center gap-1 rounded-md px-1.5 py-1 text-xs font-medium text-rose-500 transition-colors hover:bg-rose-500/10 hover:text-rose-600 focus-visible:ring-2 focus-visible:ring-ring/50 disabled:opacity-40"
+                className="flex items-center gap-1 rounded-md px-1.5 py-1 text-xs font-medium text-primary transition-colors hover:bg-primary/10 hover:text-primary focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40"
               >
                 <CheckCheck className="size-3.5" aria-hidden="true" />
                 <span>Tandai Dibaca</span>
@@ -64,7 +64,7 @@ export function NotificationPanel({
             </div>
 
             {/* List */}
-            <div className="max-h-[360px] overflow-y-auto p-2 space-y-1">
+            <div className="max-h-[min(360px,50vh)] supports-[height:100dvh]:max-h-[min(360px,50dvh)] overflow-y-auto overscroll-contain p-2 space-y-1">
               {isLoading && (
                 <div className="p-6 text-center text-sm text-muted-foreground">
                   Memuat notifikasi...
@@ -82,15 +82,15 @@ export function NotificationPanel({
                     key={notif.id}
                     type="button"
                     onClick={() => onOpenNotification?.(notif)}
-                    className="w-full flex items-start gap-3 rounded-xl p-3 text-left transition-colors hover:bg-muted/30 active:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring/50"
+                    className="w-full flex items-start gap-3 rounded-[var(--app-radius-control)] p-3 text-start transition-colors hover:bg-muted/30 active:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring"
                   >
                     <div
                       className={`size-8 rounded-lg shrink-0 flex items-center justify-center border mt-0.5 ${
                         notif.type === 'critical'
-                          ? 'bg-rose-500/10 border-rose-500/30 text-rose-500'
+                          ? 'bg-rose-500/10 border-rose-500/30 text-rose-600 dark:text-rose-400'
                           : notif.type === 'warning'
-                          ? 'bg-amber-500/10 border-amber-500/30 text-amber-500'
-                          : 'bg-emerald-500/10 border-emerald-500/30 text-emerald-500'
+                          ? 'bg-amber-500/10 border-amber-500/30 text-amber-700 dark:text-amber-400'
+                          : 'bg-emerald-500/10 border-emerald-500/30 text-emerald-700 dark:text-emerald-400'
                       }`}
                     >
                       <span
@@ -106,7 +106,7 @@ export function NotificationPanel({
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center justify-between gap-1 mb-0.5">
                         <h4 className="text-xs font-bold text-foreground tracking-tight truncate flex items-center gap-1.5">
-                          {!notif.isRead && <span className="size-1.5 rounded-full bg-rose-500 shrink-0" />}
+                          {!notif.isRead && <span className="size-1.5 rounded-full bg-primary shrink-0" />}
                           <span className="truncate">{notif.title}</span>
                         </h4>
                         <span className="shrink-0 whitespace-nowrap font-mono text-xs text-muted-foreground">{notif.time}</span>

@@ -194,18 +194,18 @@ export function QRScanner({ onClose, onScan }: QRScannerProps) {
       className="fixed inset-0 z-[100] flex flex-col bg-transparent"
     >
       {/* Top Header bar with status, torch toggle, and close */}
-      <div className="flex items-center justify-between p-8 bg-gradient-to-b from-slate-950/80 via-slate-950/40 to-transparent">
+      <div className="flex items-center justify-between px-5 py-6 bg-gradient-to-b from-slate-950/80 via-slate-950/40 to-transparent">
         <div className="flex flex-col">
           <h2 className="text-lg font-bold tracking-tight text-white">{t('qr.scannerTitle')}</h2>
-          <p className="font-mono text-[9px] font-bold uppercase tracking-wider text-white/70">{scannerStatus}</p>
+          <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-white/70">{scannerStatus}</p>
         </div>
         <div className="flex items-center gap-2">
           {canUseNativeTorch() ? (
             <button
               type="button"
               onClick={() => void toggleTorch()}
-              aria-label="Senter"
-              className={`relative z-10 flex h-11 w-11 items-center justify-center rounded-xl border backdrop-blur-md transition-all active:scale-95 ${
+              aria-label={t('camera.torch')}
+              className={`relative z-10 flex h-11 w-11 items-center justify-center rounded-[var(--app-radius-control)] border backdrop-blur-md transition-[color,background-color,border-color,transform] active:scale-[0.96] ${
                 torchOn
                   ? 'border-amber-400 bg-amber-500 text-slate-950 shadow-[0_0_15px_rgba(245,158,11,0.6)]'
                   : 'border-white/15 bg-white/10 text-white'
@@ -218,43 +218,42 @@ export function QRScanner({ onClose, onScan }: QRScannerProps) {
             type="button"
             onClick={() => void handleClose()}
             aria-label={t('qr.closeScanner')}
-            className="relative z-10 flex h-11 w-11 items-center justify-center rounded-xl border border-white/15 bg-white/10 p-0 text-white backdrop-blur-md active:scale-95 transition-all"
+            className="relative z-10 flex h-11 w-11 items-center justify-center rounded-[var(--app-radius-control)] border border-white/15 bg-white/10 p-0 text-white backdrop-blur-md active:scale-[0.96] transition-[color,background-color,border-color,transform]"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
       </div>
 
-      {/* Main Reticle area — camera view is visible behind the transparent container */}
-      <div className="relative flex flex-1 items-center justify-center">
+      {/* Main Reticle area — camera view is visible behind the transparent container.
+          Landscape reserves the zoom panel's height so the decode window cannot
+          grow underneath it; max-h-full then clamps the square to what is left. */}
+      <div className="relative flex flex-1 items-center justify-center landscape:pb-24">
         {/* Transparent decode window */}
         <div
           id="scanner-region"
-          className="relative aspect-square w-full max-w-[320px] overflow-hidden rounded-[2.5rem] border-2 border-rose-500/80 shadow-[0_0_60px_rgba(225,29,72,0.35)]"
+          className="relative aspect-square h-full max-h-[320px] w-auto max-w-full overflow-hidden rounded-[2.5rem] border-2 border-primary shadow-[0_0_60px_rgba(106,92,210,0.35)]"
         >
+          {/* Framing marker tracks the decode window at every size (24px inset). */}
+          <div className="pointer-events-none absolute inset-3 rounded-[2rem] border-2 border-dashed border-white/40" aria-hidden="true" />
           {/* Animated red laser scan line */}
           <motion.div
             animate={{ y: [-140, 140, -140] }}
             transition={{ duration: 2.5, repeat: Infinity, ease: 'linear' }}
-            className="gpu-layer absolute inset-x-0 h-[2px] bg-rose-500 shadow-[0_0_20px_rgba(225,29,72,1)]"
+            className="gpu-layer absolute inset-x-0 h-[2px] bg-primary shadow-[0_0_20px_rgba(106,92,210,0.9)]"
           />
-        </div>
-
-        {/* Framing corner markers */}
-        <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-          <div className="h-[280px] w-[280px] rounded-3xl border-2 border-dashed border-white/40" />
         </div>
 
         {/* Error overlay (e.g. permission denied) */}
         {scannerError ? (
-          <div className="absolute inset-x-8 top-1/2 -translate-y-1/2 rounded-[2rem] border border-white/15 bg-slate-950/95 p-6 text-center text-white shadow-2xl backdrop-blur-xl">
-            <CameraIcon className="mx-auto mb-3 h-8 w-8 text-rose-400" />
-            <p className="text-sm font-black">{t('qr.errorTitle')}</p>
+          <div className="absolute inset-x-8 top-1/2 -translate-y-1/2 rounded-[2rem] border border-white/15 bg-slate-950/95 p-6 text-center text-white shadow-2xl backdrop-blur-md">
+            <CameraIcon className="mx-auto mb-3 h-8 w-8 text-primary" />
+            <p className="text-sm font-semibold">{t('qr.errorTitle')}</p>
             <p className="mt-2 text-xs font-medium leading-relaxed text-white/70">{scannerError}</p>
             <AppButton
               type="button"
               onClick={() => void startScanner()}
-              className="mt-4 rounded-2xl px-5 py-3 text-[10px]"
+              className="mt-4 rounded-[var(--app-radius-control)] px-5 py-3 text-[10px]"
             >
               <RefreshCw className="h-4 w-4" />
               {t('qr.retry')}
@@ -266,8 +265,8 @@ export function QRScanner({ onClose, onScan }: QRScannerProps) {
             this slider provides fine-tuning if needed in the field). */}
         <div className="absolute inset-x-8 bottom-3 rounded-[1.5rem] border border-white/15 bg-slate-950/80 p-3.5 text-white shadow-2xl backdrop-blur-md">
           <div className="mb-2 flex items-center justify-between">
-            <p className="font-mono text-[9px] font-bold uppercase tracking-widest text-white/60">{t('qr.zoom')}</p>
-            <p className="font-mono text-xs font-black tabular-nums">{zoomValue.toFixed(1)}x</p>
+            <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-white/60">{t('qr.zoom')}</p>
+            <p className="font-mono text-xs font-semibold tabular-nums">{zoomValue.toFixed(1)}x</p>
           </div>
           <input
             type="range"
@@ -276,18 +275,19 @@ export function QRScanner({ onClose, onScan }: QRScannerProps) {
             step={0.1}
             value={zoomValue}
             onChange={(event) => void handleZoomChange(Number(event.target.value))}
-            className="w-full accent-rose-500"
+            aria-label={t('qr.zoom')}
+            className="w-full accent-primary"
           />
         </div>
       </div>
 
       {/* Bottom Footer bar */}
-      <div className="bg-gradient-to-t from-slate-950/90 via-slate-950/50 to-transparent p-8 pb-20 text-center">
+      <div className="bg-gradient-to-t from-slate-950/90 via-slate-950/50 to-transparent px-5 pt-6 pb-16 text-center">
         <button
           type="button"
           onClick={() => void scanFromPhoto()}
           disabled={isClosing || isPhotoScanning}
-          className="mx-auto mb-4 inline-flex items-center justify-center gap-2 rounded-2xl border border-white/15 bg-white/10 px-4 py-3 text-[10px] font-bold uppercase tracking-[0.18em] text-white backdrop-blur-md shadow-xl active:scale-95 disabled:opacity-60 transition-all"
+          className="mx-auto mb-4 inline-flex items-center justify-center gap-2 rounded-[var(--app-radius-control)] border border-white/15 bg-white/10 px-4 py-3 text-[10px] font-bold uppercase tracking-[0.18em] text-white backdrop-blur-md shadow-xl active:scale-[0.96] disabled:opacity-60 transition-[color,background-color,border-color,transform]"
         >
           {isPhotoScanning ? <RefreshCw className="h-4 w-4 animate-spin" /> : <CameraIcon className="h-4 w-4" />}
           {isPhotoScanning ? t('qr.photoScanning') : t('qr.photoScan')}

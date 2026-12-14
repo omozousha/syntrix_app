@@ -49,35 +49,40 @@ export function MiniSelect({
     <>
       <button
         type="button"
+        aria-haspopup="dialog"
+        aria-expanded={open}
         onClick={() => {
           setSearch('');
           setOpen(true);
         }}
-        className="flex w-full items-center justify-between gap-3 rounded-xl border border-border/60 bg-card px-3.5 py-2.5 text-left text-xs font-semibold text-foreground shadow-2xs outline-none focus:border-rose-500/50 focus:ring-2 focus:ring-rose-500/20"
+        className="flex w-full items-center justify-between gap-3 rounded-[var(--app-radius-control)] border border-border/60 bg-card px-3.5 py-2.5 text-start text-xs font-semibold text-foreground shadow-2xs outline-none focus:border-ring focus:ring-2 focus:ring-ring"
       >
         <span className={selected ? 'line-clamp-1' : 'line-clamp-1 text-muted-foreground'}>{selected?.label || placeholder}</span>
-        <ChevronRight className="h-4 w-4 rotate-90 text-muted-foreground" />
+        <ChevronRight className="h-4 w-4 rotate-90 text-muted-foreground" aria-hidden="true" />
       </button>
 
       <BottomSheet open={open} title={placeholder} eyebrow={t('validation.selectMaster')} onClose={() => setOpen(false)}>
         <div className="relative mb-3">
-          <Search className="absolute left-3.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+          <Search className="absolute start-3.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
           <input
             autoFocus
+            type="search"
+            name="master-search"
+            aria-label={t('app.search')}
             value={search}
             onChange={(event) => setSearch(event.target.value)}
             placeholder={`${t('app.search')}...`}
-            className="w-full rounded-xl border border-border/60 bg-card py-2 pl-9 pr-3 text-xs font-semibold outline-none focus:border-rose-500/50 focus:ring-2 focus:ring-rose-500/20"
+            className="w-full rounded-[var(--app-radius-control)] border border-border/60 bg-card py-2 ps-9 pe-3 text-base font-semibold outline-none sm:text-xs focus:border-ring focus:ring-2 focus:ring-ring"
           />
         </div>
-        <div className="max-h-[45vh] space-y-1.5 overflow-y-auto pb-2 pr-1">
+        <div className="space-y-1.5 pb-2 pe-1">
           <button
             type="button"
             onClick={() => {
               onChange('');
               setOpen(false);
             }}
-            className="w-full rounded-xl border border-border/60 bg-muted/20 px-3.5 py-2.5 text-left text-xs font-semibold text-muted-foreground"
+            className="w-full rounded-[var(--app-radius-control)] border border-border/60 bg-muted/20 px-3.5 py-2.5 text-start text-xs font-semibold text-muted-foreground"
           >
             {placeholder}
           </button>
@@ -85,21 +90,22 @@ export function MiniSelect({
             <button
               key={option.value}
               type="button"
+              aria-current={value === option.value || undefined}
               onClick={() => {
                 onChange(option.value);
                 setOpen(false);
               }}
               className={cx(
-                'flex w-full items-center justify-between gap-3 rounded-xl px-3.5 py-2.5 text-left text-xs font-semibold transition-colors',
-                value === option.value ? 'bg-rose-600 text-white' : 'border border-border/60 bg-card text-foreground hover:bg-muted/30'
+                'flex w-full items-center justify-between gap-3 rounded-[var(--app-radius-control)] px-3.5 py-2.5 text-start text-xs font-semibold transition-colors',
+                value === option.value ? 'bg-primary text-primary-foreground' : 'border border-border/60 bg-card text-foreground hover:bg-muted/30'
               )}
             >
               <span>{option.label}</span>
-              {value === option.value ? <CheckCircle2 className="h-4 w-4 text-white" /> : null}
+              {value === option.value ? <CheckCircle2 className="h-4 w-4 text-white" aria-hidden="true" /> : null}
             </button>
           ))}
           {!filteredOptions.length ? (
-            <div className="rounded-xl border border-dashed border-border/60 bg-muted/10 px-4 py-5 text-center text-xs text-muted-foreground">
+            <div className="rounded-[var(--app-radius-control)] border border-dashed border-border/60 bg-muted/10 px-4 py-5 text-center text-xs text-muted-foreground">
               {t('asset.emptyDeviceFilter')}
             </div>
           ) : null}
@@ -152,28 +158,28 @@ export function FilePicker({
       <button
         type="button"
         onClick={() => setIsCameraOpen(true)}
-        className="block w-full rounded-[var(--app-radius-card)] border border-border/60 bg-card p-4 text-left shadow-xs transition-[border-color,transform] hover:border-primary/40 active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-ring/50 cursor-pointer"
+        className="block w-full rounded-[var(--app-radius-card)] border border-border/60 bg-card p-4 text-start shadow-liquid transition-[border-color,transform] hover:border-primary/40 active:scale-[0.96] focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
       >
         <div className="flex items-center gap-3">
-          <AppIconTile size="md" tone="rose">
-            <Camera className="h-5 w-5 text-rose-500" />
+          <AppIconTile size="md" tone="primary">
+            <Camera className="h-5 w-5 text-primary" />
           </AppIconTile>
           <div className="min-w-0 flex-1">
             <p className="text-xs font-bold text-foreground">{label}</p>
-            <p className={cx('mt-0.5 truncate font-mono text-xs', file ? 'text-emerald-500 font-semibold' : 'text-muted-foreground')}>
+            <p className={cx('mt-0.5 truncate font-mono text-xs', file ? 'text-emerald-700 dark:text-emerald-400 font-semibold' : 'text-muted-foreground')}>
               {fileName(file, t('validation.noPhoto'))}
             </p>
-            {timestamp ? <p className="mt-0.5 text-xs font-medium text-rose-500">Timestamp: {timestamp}</p> : null}
+            {timestamp ? <p className="mt-0.5 text-xs font-medium text-primary">Timestamp: {timestamp}</p> : null}
             {file ? <p className="mt-0.5 text-xs font-medium text-muted-foreground">{formatLocationPreview(location, t('camera.locationUnavailable'))}</p> : null}
           </div>
-          {file ? <CheckCircle2 className="h-5 w-5 text-emerald-500" /> : null}
+          {file ? <CheckCircle2 className="h-5 w-5 text-emerald-700 dark:text-emerald-400" aria-hidden="true" /> : null}
         </div>
         {previewUrl ? (
-          <div className="mt-3 overflow-hidden rounded-xl border border-border/60 bg-muted/20">
+          <div className="mt-3 overflow-hidden rounded-[var(--app-radius-control)] border border-border/60 bg-muted/20">
             <img src={previewUrl} alt={`Preview ${label}`} className="aspect-[4/3] w-full object-cover" />
             <div className="flex items-center justify-between gap-3 bg-card px-3 py-2 border-t border-border/40">
               <p className="text-xs font-medium text-muted-foreground">{t('camera.evidence')}</p>
-              <span className="text-xs font-medium text-rose-500">{t('camera.capture')}</span>
+              <span className="text-xs font-medium text-primary">{t('camera.capture')}</span>
             </div>
           </div>
         ) : null}
@@ -214,18 +220,19 @@ export function PortOptionButton({
 }) {
   const toneMap = {
     slate: 'border-border/60 text-foreground',
-    emerald: 'border-emerald-500/50 text-emerald-500 bg-emerald-500/10',
-    amber: 'border-amber-500/50 text-amber-500 bg-amber-500/10',
-    rose: 'border-rose-500/50 text-rose-500 bg-rose-500/10',
+    emerald: 'border-emerald-500/50 text-emerald-700 dark:text-emerald-400 bg-emerald-500/10',
+    amber: 'border-amber-500/50 text-amber-700 dark:text-amber-400 bg-amber-500/10',
+    rose: 'border-rose-500/50 text-rose-600 dark:text-rose-400 bg-rose-500/10',
   };
 
   return (
     <button
       type="button"
+      aria-pressed={selected}
       onClick={onClick}
       className={cx(
-        'rounded-xl border px-3 py-2 text-center text-xs font-semibold transition-colors active:scale-95',
-        selected ? 'border-rose-500 bg-rose-600 text-white shadow-md shadow-rose-600/20' : toneMap[tone]
+        'rounded-[var(--app-radius-control)] border px-3 py-2 text-center text-xs font-semibold transition-colors active:scale-[0.96]',
+        selected ? 'border-primary bg-primary text-primary-foreground shadow-md shadow-primary/20' : toneMap[tone]
       )}
     >
       <span>{label}</span>
@@ -252,13 +259,14 @@ export function StepPill({
   return (
     <button
       type="button"
+      aria-current={active ? 'step' : undefined}
       onClick={onClick}
       className={cx(
-        'flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-medium transition-[color,background-color,border-color] active:scale-95 shrink-0',
+        'flex items-center gap-1.5 rounded-[var(--app-radius-control)] border px-3 py-1.5 text-xs font-medium transition-[color,background-color,border-color] active:scale-[0.96] shrink-0',
         active
-          ? 'border-rose-500 bg-rose-600 text-white shadow-xs'
+          ? 'border-primary bg-primary text-primary-foreground shadow-xs'
           : isDone
-          ? 'border-emerald-500/50 bg-emerald-500/10 text-emerald-500'
+          ? 'border-emerald-500/50 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
           : 'border-border/60 bg-muted/20 text-muted-foreground hover:bg-muted/40'
       )}
     >
@@ -269,17 +277,18 @@ export function StepPill({
 }
 
 export function InputGroup({ label, children }: { label: string; children: ReactNode }) {
+  // Wrapping label: names the single control inside without threading ids through every field.
   return (
-    <div className="space-y-1">
-      <label className="text-xs font-medium text-muted-foreground">{label}</label>
+    <label className="block space-y-1">
+      <span className="text-xs font-medium text-muted-foreground">{label}</span>
       {children}
-    </div>
+    </label>
   );
 }
 
 export function PortMetric({ label, value }: { label: string; value: number | string }) {
   return (
-    <div className="rounded-xl border border-border/60 bg-muted/20 p-2.5 text-center">
+    <div className="rounded-[var(--app-radius-control)] border border-border/60 bg-muted/20 p-2.5 text-center">
       <p className="text-xs font-medium text-muted-foreground">{label}</p>
       <p className="font-mono tabular-nums text-sm font-bold text-foreground mt-0.5">{value}</p>
     </div>
@@ -288,7 +297,7 @@ export function PortMetric({ label, value }: { label: string; value: number | st
 
 export function ReviewMetric({ label, value }: { label: string; value: number | string }) {
   return (
-    <div className="flex items-center justify-between rounded-xl border border-border/60 bg-card p-3">
+    <div className="flex items-center justify-between rounded-[var(--app-radius-control)] border border-border/60 bg-card p-3">
       <span className="font-mono text-xs font-bold uppercase tracking-wider text-muted-foreground">{label}</span>
       <span className="font-mono tabular-nums text-xs font-bold text-foreground">{value}</span>
     </div>

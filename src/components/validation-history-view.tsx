@@ -72,68 +72,65 @@ export function ValidationHistoryView({ history, isLoading = false, onBack, onOp
   return (
     <motion.main
       key="validation-history"
+      id="main-content"
+      tabIndex={-1}
       initial={{ opacity: 0, x: 14 }}
       animate={{ opacity: 1, x: 0 }}
       exit={{ opacity: 0, x: -14 }}
       transition={{ duration: 0.18, ease: 'easeOut' }}
       className="app-page-x app-page-bottom flex-1 space-y-5"
     >
-      <section className="app-surface flex items-center gap-3.5 p-3 rounded-2xl">
+      <section className="app-surface flex items-center gap-3.5 p-3 rounded-[var(--app-radius-card)]">
         <button
           type="button"
           onClick={onBack}
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border/60 bg-muted/20 text-foreground hover:bg-muted/40 active:scale-95 transition-[color,background-color,border-color,box-shadow,transform]"
-          aria-label="Back"
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--app-radius-control)] border border-border/60 bg-muted/20 text-foreground hover:bg-muted/40 active:scale-[0.96] transition-[color,background-color,border-color,box-shadow,transform]"
+          aria-label={t('regionMismatch.back')}
         >
           <ArrowLeft className="h-4 w-4" />
         </button>
         <div className="min-w-0">
           <p className="app-label">{t('dashboard.mySubmissions')}</p>
-          <h1 className="text-base font-bold tracking-tight text-foreground">Validation History</h1>
-          <p className="font-mono text-xs text-muted-foreground">Submitted assets and current approval status.</p>
+          <h1 className="text-base font-bold tracking-tight text-foreground">{t('validation.history')}</h1>
+          <p className="text-xs text-muted-foreground">Submitted assets and current approval status.</p>
         </div>
       </section>
 
       <section className="grid grid-cols-2 gap-2.5">
-        <div className="rounded-[var(--app-radius-card)] border border-border/40 bg-muted/10 p-1 shadow-2xs">
-          <div className="rounded-[var(--app-radius-card)] border border-border/60 bg-card p-3">
+        <div className="rounded-[var(--app-radius-card)] border border-border/60 bg-card p-3">
             <p className="text-xs font-medium text-muted-foreground">Submitted</p>
             <p className="mt-0.5 font-mono tabular-nums text-xl font-bold text-foreground">{summary?.submitted_total || 0}</p>
-          </div>
         </div>
-        <div className="rounded-[var(--app-radius-card)] border border-border/40 bg-muted/10 p-1 shadow-2xs">
-          <div className="rounded-[var(--app-radius-card)] border border-border/60 bg-card p-3">
+        <div className="rounded-[var(--app-radius-card)] border border-border/60 bg-card p-3">
             <p className="text-xs font-medium text-muted-foreground">{t('dashboard.lastSubmit')}</p>
-            <p className="mt-0.5 font-mono text-xs font-bold text-rose-500 truncate">{formatRelativeDate(summary?.last_submitted_at)}</p>
-          </div>
+            <p className="mt-0.5 font-mono text-xs font-bold text-primary">{formatRelativeDate(summary?.last_submitted_at)}</p>
         </div>
-        <div className="rounded-[var(--app-radius-card)] border border-border/40 bg-muted/10 p-1 shadow-2xs">
-          <div className="rounded-[var(--app-radius-card)] border border-border/60 bg-card p-3">
+        <div className="rounded-[var(--app-radius-card)] border border-border/60 bg-card p-3">
             <p className="text-xs font-medium text-muted-foreground">Admin Review</p>
             <p className="mt-0.5 font-mono tabular-nums text-xl font-bold text-foreground">{summary?.pending_adminregion_total || 0}</p>
-          </div>
         </div>
-        <div className="rounded-[var(--app-radius-card)] border border-border/40 bg-muted/10 p-1 shadow-2xs">
-          <div className="rounded-[var(--app-radius-card)] border border-border/60 bg-card p-3">
+        <div className="rounded-[var(--app-radius-card)] border border-border/60 bg-card p-3">
             <p className="text-xs font-medium text-muted-foreground">Superadmin</p>
             <p className="mt-0.5 font-mono tabular-nums text-xl font-bold text-foreground">{summary?.pending_superadmin_total || 0}</p>
-          </div>
         </div>
       </section>
 
       <div className="relative">
-        <Search className="absolute left-3.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+        <Search className="absolute start-3.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
         <input
+          type="search"
+          name="validation-history-search"
+          aria-label={t('validation.searchPlaceholder')}
           value={search}
           onChange={(event) => setSearch(event.target.value)}
           placeholder={t('validation.searchPlaceholder')}
-          className="w-full rounded-xl border border-border/60 bg-card py-2.5 pl-10 pr-3 font-mono text-xs font-semibold text-foreground shadow-2xs outline-none transition-[color,background-color,border-color,box-shadow,transform] placeholder:text-muted-foreground focus:border-rose-500/50 focus:ring-2 focus:ring-rose-500/20"
+          className="w-full rounded-[var(--app-radius-control)] border border-border/60 bg-card py-2.5 ps-10 pe-3 font-mono text-base font-semibold text-foreground shadow-xs outline-none transition-[color,background-color,border-color,box-shadow,transform] placeholder:text-muted-foreground focus:border-ring focus:ring-2 focus:ring-ring sm:text-sm"
         />
       </div>
 
       <section className="space-y-2.5">
         {isLoading ? (
-          <div className="rounded-2xl border border-dashed border-border/60 bg-muted/10 py-8 text-center text-xs font-medium text-muted-foreground">
+          <div className="rounded-[var(--app-radius-card)] border border-dashed border-border/60 bg-muted/10 py-8 text-center text-xs font-medium text-muted-foreground">
             Loading history...
           </div>
         ) : filteredItems.length ? (
@@ -142,17 +139,17 @@ export function ValidationHistoryView({ history, isLoading = false, onBack, onOp
             return (
               <motion.div
                 key={item.id}
-                whileTap={{ scale: 0.98 }}
+                whileTap={{ scale: 0.96 }}
                 transition={{ type: 'spring', damping: 25, stiffness: 350 }}
-                className="gpu-layer rounded-[var(--app-radius-card)] border border-border/40 bg-muted/10 p-1 shadow-2xs"
+                className="gpu-layer"
               >
                 <button
                   type="button"
                   onClick={() => onOpenDevice(device)}
-                  className="w-full rounded-[var(--app-radius-card)] border border-border/60 bg-card p-3.5 text-left hover:border-primary/40 cursor-pointer"
+                  className="w-full rounded-[var(--app-radius-card)] border border-border/60 bg-card p-3.5 text-start hover:border-primary/40 cursor-pointer focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   <div className="flex items-start gap-3">
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-rose-500/20 bg-rose-500/10 text-rose-500">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--app-radius-control)] border border-primary/20 bg-primary/10 text-primary">
                       <ClipboardCheck className="h-4 w-4" />
                     </div>
                     <div className="min-w-0 flex-1">
@@ -166,7 +163,7 @@ export function ValidationHistoryView({ history, isLoading = false, onBack, onOp
                         <StatusBadge type={toBadgeStatus(item.current_status)} />
                       </div>
                       <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                        <span className="rounded-full border border-rose-500/30 bg-rose-500/10 px-2 py-0.5 text-xs font-medium text-rose-500">
+                        <span className="rounded-full border border-primary/30 bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
                           {formatApprovalStatus(item.current_status)}
                         </span>
                         {item.pop?.pop_name ? (
@@ -175,13 +172,13 @@ export function ValidationHistoryView({ history, isLoading = false, onBack, onOp
                           </span>
                         ) : null}
                       </div>
-                      <div className="mt-2 grid grid-cols-1 gap-1 font-mono text-xs text-muted-foreground">
-                        <p className="truncate">Validator: <span className="font-semibold text-foreground">{actorName(item.submitted_by_name, item.submitted_by_email, item.submitted_by_user_code)}</span></p>
+                      <div className="mt-2 grid grid-cols-1 gap-1 text-xs text-muted-foreground">
+                        <p className="[overflow-wrap:anywhere]">Validator: <span className="font-semibold text-foreground">{actorName(item.submitted_by_name, item.submitted_by_email, item.submitted_by_user_code)}</span></p>
                         {item.adminregion_actor_name || item.adminregion_actor_email ? (
-                          <p className="truncate">Adminregion: <span className="font-semibold text-foreground">{actorName(item.adminregion_actor_name, item.adminregion_actor_email, item.adminregion_actor_user_code)}</span>{item.adminregion_action_at ? ` • ${formatRelativeDate(item.adminregion_action_at)}` : ''}</p>
+                          <p className="[overflow-wrap:anywhere]">Adminregion: <span className="font-semibold text-foreground">{actorName(item.adminregion_actor_name, item.adminregion_actor_email, item.adminregion_actor_user_code)}</span>{item.adminregion_action_at ? ` • ${formatRelativeDate(item.adminregion_action_at)}` : ''}</p>
                         ) : null}
                         {item.superadmin_actor_name || item.superadmin_actor_email ? (
-                          <p className="truncate">Superadmin: <span className="font-semibold text-foreground">{actorName(item.superadmin_actor_name, item.superadmin_actor_email, item.superadmin_actor_user_code)}</span>{item.superadmin_action_at ? ` • ${formatRelativeDate(item.superadmin_action_at)}` : ''}</p>
+                          <p className="[overflow-wrap:anywhere]">Superadmin: <span className="font-semibold text-foreground">{actorName(item.superadmin_actor_name, item.superadmin_actor_email, item.superadmin_actor_user_code)}</span>{item.superadmin_action_at ? ` • ${formatRelativeDate(item.superadmin_action_at)}` : ''}</p>
                         ) : null}
                       </div>
                     </div>
@@ -191,7 +188,7 @@ export function ValidationHistoryView({ history, isLoading = false, onBack, onOp
             );
           })
         ) : (
-          <div className="flex flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-border/60 bg-muted/10 py-10 text-muted-foreground">
+          <div className="flex flex-col items-center justify-center gap-2 rounded-[var(--app-radius-card)] border border-dashed border-border/60 bg-muted/10 py-10 text-muted-foreground">
             <History className="h-7 w-7 opacity-30" />
             <p className="text-xs font-medium">{t('validation.emptyRecent')}</p>
           </div>

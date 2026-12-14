@@ -39,12 +39,12 @@ export function AboutView({ onClose }: AboutViewProps) {
       />
 
       <div className="flex flex-col items-center gap-3 py-4">
-        <div className="flex size-18 items-center justify-center rounded-2xl border border-rose-500/30 bg-gradient-to-tr from-rose-600 to-red-500 shadow-xl shadow-rose-600/25">
-          <Network className="size-9 text-white drop-shadow-xs" />
+        <div className="flex size-18 items-center justify-center rounded-[var(--app-radius-card)] border border-primary/30 bg-primary shadow-xl shadow-primary/25">
+          <Network className="size-9 text-primary-foreground drop-shadow-xs" />
         </div>
         <div className="text-center space-y-1">
           <h1 className="text-2xl font-bold tracking-tight text-foreground">Syntrix-One</h1>
-          <p className="font-mono text-xs font-bold text-rose-500 ">Validation Matrix v{APP_VERSION_LABEL}</p>
+          <p className="text-xs font-bold text-primary ">Validation Matrix v{APP_VERSION_LABEL}</p>
         </div>
       </div>
 
@@ -63,7 +63,7 @@ export function AboutView({ onClose }: AboutViewProps) {
           ].map((row) => (
             <div key={row.label} className="flex items-center justify-between gap-4 border-b border-border/30 pb-2 last:border-0">
               <span className="font-mono text-xs font-bold text-muted-foreground ">{row.label}</span>
-              <span className="min-w-0 truncate text-right font-mono text-xs font-semibold text-foreground">{row.value}</span>
+              <span className="min-w-0 truncate text-end font-mono text-xs font-semibold text-foreground">{row.value}</span>
             </div>
           ))}
         </div>
@@ -81,9 +81,9 @@ export function AboutView({ onClose }: AboutViewProps) {
               description: 'Aplikasi Syntrix-One mengumpulkan foto bukti validasi fisik ODP, lokasi koordinat GPS WGS84, dan identitas validator semata-mata untuk keperluan verifikasi aset jaringan optik perusahaan.',
             });
           }}
-          className="flex items-center justify-center gap-1.5 rounded-xl border border-border/60 bg-muted/20 py-3 text-xs font-medium text-foreground transition-[background-color,border-color] hover:bg-muted/40 active:scale-95 focus-visible:ring-2 focus-visible:ring-ring/50"
+          className="flex items-center justify-center gap-1.5 rounded-[var(--app-radius-control)] border border-border/60 bg-muted/20 py-3 text-xs font-medium text-foreground transition-[background-color,border-color] hover:bg-muted/40 active:scale-[0.96] focus-visible:ring-2 focus-visible:ring-ring"
         >
-          <ShieldCheck className="h-3.5 w-3.5 text-rose-500" />
+          <ShieldCheck className="h-3.5 w-3.5 text-primary" />
           <span>Privacy Policy</span>
         </button>
         <button
@@ -97,9 +97,9 @@ export function AboutView({ onClose }: AboutViewProps) {
               description: 'Seluruh data validasi, foto fisik, dan topologi jaringan yang terhubung melalui Syntrix-One adalah properti rahasia perusahaan. Validator wajib menjaga keamanan akun.',
             });
           }}
-          className="flex items-center justify-center gap-1.5 rounded-xl border border-border/60 bg-muted/20 py-3 text-xs font-medium text-foreground transition-[background-color,border-color] hover:bg-muted/40 active:scale-95 focus-visible:ring-2 focus-visible:ring-ring/50"
+          className="flex items-center justify-center gap-1.5 rounded-[var(--app-radius-control)] border border-border/60 bg-muted/20 py-3 text-xs font-medium text-foreground transition-[background-color,border-color] hover:bg-muted/40 active:scale-[0.96] focus-visible:ring-2 focus-visible:ring-ring"
         >
-          <FileText className="h-3.5 w-3.5 text-cyan-500" />
+          <FileText className="h-3.5 w-3.5 text-cyan-700 dark:text-cyan-400" />
           <span>Terms of Use</span>
         </button>
       </div>
@@ -110,13 +110,13 @@ export function AboutView({ onClose }: AboutViewProps) {
           triggerHapticFeedback(10);
           onClose();
         }}
-        className="w-full rounded-xl border border-rose-500/30 bg-rose-600 py-3.5 text-sm font-semibold text-white shadow-lg shadow-rose-600/20 transition-[background-color,transform] active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-ring/50"
+        className="w-full rounded-[var(--app-radius-control)] border border-primary/30 bg-primary py-3.5 text-sm font-semibold text-primary-foreground shadow-lg shadow-primary/20 transition-[background-color,transform] active:scale-[0.96] focus-visible:ring-2 focus-visible:ring-ring"
       >
         {t('about.close')}
       </button>
 
       <div className="pb-2 pt-1 text-center">
-        <p className="font-mono text-xs font-bold text-muted-foreground/60 ">
+        <p className="text-xs font-bold text-muted-foreground/60 ">
           &copy; 2026 SYN TRIX INFRASTRUCTURE SYSTEMS
         </p>
       </div>

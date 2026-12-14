@@ -112,26 +112,34 @@ export function SettingsView({ locale, themeMode, onBack, onLocaleChange, onThem
           { id: 'biometrics' as const, label: t('settings.biometrics'), desc: t('settings.biometricsDescription'), icon: Shield },
           { id: 'autoSync' as const, label: t('settings.autoSync'), desc: t('settings.autoSyncDescription'), icon: Database },
         ].map((item) => (
-          <div key={item.id} className="group flex items-center justify-between rounded-xl border border-border/60 bg-card p-3.5">
+          <div key={item.id} className="group flex items-center justify-between rounded-[var(--app-radius-control)] border border-border/60 bg-card p-3.5">
             <div className="flex items-center gap-3">
-              <AppIconTile size="md" tone="rose">
-                <item.icon className="h-4 w-4 text-rose-500" />
+              <AppIconTile size="md" tone="primary">
+                <item.icon className="h-4 w-4 text-primary" />
               </AppIconTile>
               <div>
                 <h4 className="text-xs font-bold tracking-tight text-foreground">{item.label}</h4>
-                <p className="font-mono text-xs text-muted-foreground">{item.desc}</p>
+                <p className="text-xs text-muted-foreground">{item.desc}</p>
               </div>
             </div>
-            <button
-              type="button"
-              onClick={() => void togglePreference(item.id)}
-              className={`relative h-6 w-11 rounded-full transition-colors duration-200 ${settings[item.id] ? 'bg-rose-600' : 'bg-muted'}`}
-            >
-              <motion.div
-                animate={{ x: settings[item.id] ? 22 : 3 }}
-                className="absolute top-1 w-4 h-4 bg-white rounded-full shadow-xs"
+            <label className="relative inline-flex cursor-pointer items-center">
+              <input
+                type="checkbox"
+                checked={settings[item.id]}
+                onChange={() => void togglePreference(item.id)}
+                aria-label={item.label}
+                className="peer sr-only"
               />
-            </button>
+              <span
+                aria-hidden="true"
+                className={`relative h-6 w-11 rounded-full transition-colors duration-200 peer-focus-visible:ring-2 peer-focus-visible:ring-ring ${settings[item.id] ? 'bg-primary' : 'bg-muted'}`}
+              >
+                <motion.span
+                  animate={{ x: settings[item.id] ? 19 : 0 }}
+                  className="absolute left-1 top-1 h-4 w-4 rounded-full bg-white shadow-xs"
+                />
+              </span>
+            </label>
           </div>
         ))}
       </div>
@@ -172,7 +180,7 @@ export function SettingsView({ locale, themeMode, onBack, onLocaleChange, onThem
             });
             await openNotificationPolicySettings().catch(() => null);
           }}
-          className="mt-4 w-full rounded-xl bg-rose-600 py-3 text-sm font-semibold text-white shadow-lg shadow-rose-600/20 transition-[background-color,transform] active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-ring/50"
+          className="mt-4 w-full rounded-[var(--app-radius-control)] bg-primary py-3 text-sm font-semibold text-primary-foreground shadow-lg shadow-primary/20 transition-[background-color,transform] active:scale-[0.96] focus-visible:ring-2 focus-visible:ring-ring"
         >
           {t('settings.openDndAccess')}
         </button>
@@ -187,7 +195,7 @@ export function SettingsView({ locale, themeMode, onBack, onLocaleChange, onThem
               {t('language.description')}
             </p>
           </div>
-          <AppChip active tone="rose">
+          <AppChip active tone="primary">
             {locale.toUpperCase()}
           </AppChip>
         </div>
@@ -199,10 +207,11 @@ export function SettingsView({ locale, themeMode, onBack, onLocaleChange, onThem
             <button
               key={option.value}
               type="button"
+              aria-pressed={locale === option.value}
               onClick={() => onLocaleChange(option.value)}
-              className={`rounded-xl border p-3 text-left transition-colors ${
+              className={`rounded-[var(--app-radius-control)] border p-3 text-start transition-colors ${
                 locale === option.value
-                  ? 'border-rose-500 bg-rose-600 text-white shadow-md shadow-rose-600/20'
+                  ? 'border-primary bg-primary text-primary-foreground shadow-md shadow-primary/20'
                   : 'border-border/60 bg-muted/20 text-foreground hover:bg-muted/40'
               }`}
             >
@@ -225,19 +234,20 @@ export function SettingsView({ locale, themeMode, onBack, onLocaleChange, onThem
               {t('settings.manualOrSystem')}
             </p>
           </div>
-          <AppChip active tone={themeMode === 'dark' ? 'slate' : 'rose'}>
+          <AppChip active tone={themeMode === 'dark' ? 'slate' : 'primary'}>
             {themeMode}
           </AppChip>
         </div>
-        <div className="grid grid-cols-3 gap-2">
+        <div className="grid grid-cols-3 gap-2 max-[359px]:grid-cols-1">
           {themeOptions.map((option) => (
             <button
               key={option.value}
               type="button"
+              aria-pressed={themeMode === option.value}
               onClick={() => onThemeModeChange(option.value)}
-              className={`rounded-xl border p-3 text-left transition-colors ${
+              className={`rounded-[var(--app-radius-control)] border p-3 text-start transition-colors ${
                 themeMode === option.value
-                  ? 'border-rose-500 bg-rose-600 text-white shadow-md shadow-rose-600/20'
+                  ? 'border-primary bg-primary text-primary-foreground shadow-md shadow-primary/20'
                   : 'border-border/60 bg-muted/20 text-foreground hover:bg-muted/40'
               }`}
             >
@@ -246,7 +256,7 @@ export function SettingsView({ locale, themeMode, onBack, onLocaleChange, onThem
                 {themeMode === option.value ? <span className="h-2 w-2 rounded-full bg-white" /> : null}
               </div>
               <p className="text-xs font-medium">{option.label}</p>
-              <p className={`mt-1 text-xs font-medium leading-snug ${themeMode === option.value ? 'text-rose-100' : 'text-muted-foreground'}`}>
+              <p className={`mt-1 text-xs font-medium leading-snug ${themeMode === option.value ? 'text-primary-foreground' : 'text-muted-foreground'}`}>
                 {t(option.description)}
               </p>
             </button>
@@ -254,12 +264,12 @@ export function SettingsView({ locale, themeMode, onBack, onLocaleChange, onThem
         </div>
       </AppCard>
 
-      <div className="relative overflow-hidden rounded-[var(--app-radius-card)] border border-border/60 bg-card p-5 text-foreground shadow-xs">
+      <div className="relative overflow-hidden rounded-[var(--app-radius-card)] border border-border/60 bg-card p-5 text-foreground shadow-liquid">
         <h4 className="font-bold tracking-tight mb-0.5 text-sm">{t('settings.network')}</h4>
-        <p className="font-mono text-xs font-bold opacity-80 mb-3 text-muted-foreground">{t('settings.connectionBackend')}</p>
-        <div className="mb-3 flex items-center justify-between rounded-xl border border-border/60 bg-muted/20 p-2.5">
+        <p className="text-xs font-bold opacity-80 mb-3 text-muted-foreground">{t('settings.connectionBackend')}</p>
+        <div className="mb-3 flex items-center justify-between rounded-[var(--app-radius-control)] border border-border/60 bg-muted/20 p-2.5">
           <span className="text-xs font-mono">{networkInfo.connectionType === 'wifi' ? 'LOCAL (WIFI)' : String(networkInfo.connectionType).toUpperCase()}</span>
-          <span className="font-mono text-xs font-bold bg-emerald-500/10 text-emerald-500 border border-emerald-500/30 px-2 py-0.5 rounded-full uppercase">{networkInfo.connected ? 'Online' : 'Offline'}</span>
+          <span className="font-mono text-xs font-bold bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/30 px-2 py-0.5 rounded-full uppercase">{networkInfo.connected ? 'Online' : 'Offline'}</span>
         </div>
         <button
           type="button"
@@ -272,7 +282,7 @@ export function SettingsView({ locale, themeMode, onBack, onLocaleChange, onThem
               description: t('settings.connectionStatus', { status: status.connected ? 'Online' : 'Offline', type: status.connectionType }),
             });
           }}
-          className="w-full rounded-xl border border-border/60 bg-muted/30 py-2.5 text-sm font-medium text-foreground transition-[background-color,transform] hover:bg-muted/50 active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-ring/50"
+          className="w-full rounded-[var(--app-radius-control)] border border-border/60 bg-muted/30 py-2.5 text-sm font-medium text-foreground transition-[background-color,transform] hover:bg-muted/50 active:scale-[0.96] focus-visible:ring-2 focus-visible:ring-ring"
         >
           {t('settings.checkConnection')}
         </button>

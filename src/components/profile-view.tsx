@@ -190,13 +190,13 @@ export function ProfileView({ accessToken, currentUser, regionDisplayName, onPro
 
       <AppCard>
         <div className="flex items-center gap-4">
-          <div className="relative flex h-20 w-20 shrink-0 items-center justify-center rounded-2xl border border-rose-500/30 bg-gradient-to-tr from-rose-600 to-red-500 text-2xl font-bold text-white shadow-xl">
+          <div className="relative flex h-20 w-20 shrink-0 items-center justify-center rounded-[var(--app-radius-card)] border border-primary/30 bg-primary text-2xl font-bold text-primary-foreground shadow-xl">
             {avatarPreviewUrl || avatarUrl ? (
-              <img src={avatarPreviewUrl || avatarUrl} alt={getUserName(currentUser)} className="h-full w-full rounded-2xl object-cover" />
+              <img src={avatarPreviewUrl || avatarUrl} alt="" className="h-full w-full rounded-[var(--app-radius-card)] object-cover" />
             ) : (
               getUserInitials(currentUser)
             )}
-            <div className="absolute -bottom-1 -right-1 flex h-7 w-7 items-center justify-center rounded-full border-2 border-background bg-emerald-500 shadow-sm">
+            <div className="absolute -bottom-1 -end-1 flex h-7 w-7 items-center justify-center rounded-full border-2 border-background bg-emerald-500 shadow-sm">
               <CheckCircle2 className="h-4 w-4 text-white" />
             </div>
           </div>
@@ -204,7 +204,7 @@ export function ProfileView({ accessToken, currentUser, regionDisplayName, onPro
             <h3 className="truncate text-xl font-bold tracking-tight text-foreground">{getUserName(currentUser)}</h3>
             <p className="truncate text-xs font-semibold text-muted-foreground">{getUserEmail(currentUser)}</p>
             <div className="flex flex-wrap items-center gap-2 pt-1">
-              <span className="rounded-full border border-rose-500/30 bg-rose-500/10 px-2.5 py-0.5 text-xs font-medium text-rose-500">
+              <span className="rounded-full border border-primary/30 bg-primary/10 px-2.5 py-0.5 text-xs font-medium text-primary">
                 {getUserRoleLabel(currentUser)}
               </span>
               <span className="rounded-full border border-border/60 bg-muted/30 px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
@@ -226,7 +226,7 @@ export function ProfileView({ accessToken, currentUser, regionDisplayName, onPro
             onClick={() => fileInputRef.current?.click()}
             disabled={isSaving}
             tone="secondary"
-            className="rounded-xl px-3 py-2.5 text-xs"
+            className="rounded-[var(--app-radius-control)] px-3 py-2.5 text-xs"
           >
             <Camera className="h-4 w-4" />
             {t('profile.avatar')}
@@ -236,7 +236,7 @@ export function ProfileView({ accessToken, currentUser, regionDisplayName, onPro
             onClick={() => void removeAvatar()}
             disabled={isSaving || (!avatarAttachmentId && !selectedFile)}
             tone="danger"
-            className="rounded-xl px-3 py-2.5 text-xs"
+            className="rounded-[var(--app-radius-control)] px-3 py-2.5 text-xs"
           >
             <Trash2 className="h-4 w-4" />
             {t('profile.deleteAvatar')}
@@ -252,6 +252,8 @@ export function ProfileView({ accessToken, currentUser, regionDisplayName, onPro
           label={t('profile.fullName')}
           value={fullName}
           onChange={(event) => setFullName(event.target.value)}
+          autoComplete="name"
+          name="fullName"
           disabled={isSaving}
         />
         {selectedFile ? (
@@ -274,23 +276,19 @@ export function ProfileView({ accessToken, currentUser, regionDisplayName, onPro
       </AppCard>
 
       <div className="grid grid-cols-2 gap-3">
-        <div className="rounded-[var(--app-radius-card)] border border-border/40 bg-muted/10 p-1 shadow-2xs">
-          <div className="rounded-[var(--app-radius-card)] border border-border/60 bg-card p-4">
-            <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-500 border border-emerald-500/20">
+        <div className="rounded-[var(--app-radius-card)] border border-border/60 bg-card p-4">
+            <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-[var(--app-radius-control)] bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20">
               <CheckCircle2 className="h-5 w-5" />
             </div>
             <p className="text-xs font-medium text-muted-foreground">{t('profile.validationDone')}</p>
             <p className="mt-1 font-mono tabular-nums text-2xl font-bold tracking-tight text-foreground">{validatedCount}</p>
-          </div>
         </div>
-        <div className="rounded-[var(--app-radius-card)] border border-border/40 bg-muted/10 p-1 shadow-2xs">
-          <div className="rounded-[var(--app-radius-card)] border border-border/60 bg-card p-4">
-            <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-xl bg-rose-500/10 text-rose-500 border border-rose-500/20">
+        <div className="rounded-[var(--app-radius-card)] border border-border/60 bg-card p-4">
+            <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-[var(--app-radius-control)] bg-primary/10 text-primary border border-primary/20">
               <UserRound className="h-5 w-5" />
             </div>
             <p className="text-xs font-medium text-muted-foreground">{t('profile.role')}</p>
             <p className="mt-1 truncate text-lg font-bold tracking-tight text-foreground">{getUserRoleLabel(currentUser)}</p>
-          </div>
         </div>
       </div>
 
@@ -303,8 +301,8 @@ export function ProfileView({ accessToken, currentUser, regionDisplayName, onPro
         </div>
         <div className="space-y-3">
           {accountRows.map((item) => (
-            <div key={item.label} className="flex items-center gap-3 rounded-xl border border-border/60 bg-muted/20 p-3">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-muted/40 text-muted-foreground border border-border/40">
+            <div key={item.label} className="flex items-center gap-3 rounded-[var(--app-radius-control)] border border-border/60 bg-muted/20 p-3">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--app-radius-control)] bg-muted/40 text-muted-foreground border border-border/40">
                 <item.icon className="h-5 w-5" />
               </div>
               <div className="min-w-0">
@@ -335,9 +333,9 @@ export function ProfileView({ accessToken, currentUser, regionDisplayName, onPro
             triggerHapticFeedback(10);
             showDialog('info', 'Status Keamanan Sesi', 'Sesi validator Anda aktif dan terenkripsi aman secara otomatis oleh sistem Syntrix.');
           }}
-          className="mt-3.5 flex w-full items-center justify-center gap-2 rounded-xl border border-border/60 bg-muted/20 py-2.5 text-sm font-medium text-foreground transition-[background-color,transform] hover:bg-muted/40 active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-ring/50"
+          className="mt-3.5 flex w-full items-center justify-center gap-2 rounded-[var(--app-radius-control)] border border-border/60 bg-muted/20 py-2.5 text-sm font-medium text-foreground transition-[background-color,transform] hover:bg-muted/40 active:scale-[0.96] focus-visible:ring-2 focus-visible:ring-ring"
         >
-          <ShieldCheck className="h-4 w-4 text-emerald-500" />
+          <ShieldCheck className="h-4 w-4 text-emerald-700 dark:text-emerald-400" />
           <span>Cek Status Keamanan</span>
         </button>
       </AppCard>
