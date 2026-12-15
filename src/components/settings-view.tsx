@@ -132,11 +132,11 @@ export function SettingsView({ locale, themeMode, onBack, onLocaleChange, onThem
               />
               <span
                 aria-hidden="true"
-                className={`relative h-6 w-11 rounded-full transition-colors duration-200 peer-focus-visible:ring-2 peer-focus-visible:ring-ring ${settings[item.id] ? 'bg-primary' : 'bg-muted'}`}
+                className={`relative h-6 w-11 rounded-full border border-border/60 transition-colors duration-200 peer-focus-visible:ring-2 peer-focus-visible:ring-ring ${settings[item.id] ? 'bg-primary' : 'bg-muted'}`}
               >
                 <motion.span
                   animate={{ x: settings[item.id] ? 19 : 0 }}
-                  className="absolute left-1 top-1 h-4 w-4 rounded-full bg-white shadow-xs"
+                  className="absolute left-1 top-1 h-4 w-4 rounded-full border border-border/50 bg-white shadow-xs"
                 />
               </span>
             </label>

@@ -27,7 +27,7 @@ export function DetailSection({
 }) {
   const [open, setOpen] = useState(false);
   return (
-    <section className="space-y-3">
+    <section className="app-surface rounded-[var(--app-radius-card)] p-4">
       <button
         type="button"
         aria-expanded={open}
@@ -43,7 +43,7 @@ export function DetailSection({
           aria-hidden="true"
         />
       </button>
-      {open ? children : null}
+      {open ? <div className="mt-3">{children}</div> : null}
     </section>
   );
 }

@@ -112,6 +112,12 @@ export type LocaleKey =
   | 'detail.portReserved'
   | 'detail.portTotal'
   | 'detail.portUsed'
+  | 'detail.capacityNetwork'
+  | 'detail.odpDistribution'
+  | 'detail.portUtilization'
+  | 'detail.relationVendor'
+  | 'detail.topologySummary'
+  | 'detail.topologySummaryDescription'
   | 'detail.qrIdentity'
   | 'detail.qrIdentityDescription'
   | 'detail.deviceType'
@@ -515,6 +521,12 @@ const dictionary: Record<AppLocale, Record<LocaleKey, string>> = {
     'detail.portReserved': 'Reserved',
     'detail.portTotal': 'Total',
     'detail.portUsed': 'Used',
+    'detail.capacityNetwork': 'Capacity & Network',
+    'detail.odpDistribution': 'ODP DISTRIBUTION',
+    'detail.portUtilization': 'Port Utilization',
+    'detail.relationVendor': 'Relation & Vendor',
+    'detail.topologySummary': 'Topology Summary',
+    'detail.topologySummaryDescription': 'Read-only summary of the approved inventory topology.',
     'detail.qrIdentity': 'QR Identity',
     'detail.qrIdentityDescription': 'Asset identity from the QR label and approved inventory data.',
     'detail.deviceType': 'Device Type',
@@ -917,6 +929,12 @@ const dictionary: Record<AppLocale, Record<LocaleKey, string>> = {
     'detail.portReserved': 'Reserved',
     'detail.portTotal': 'Total',
     'detail.portUsed': 'Terpakai',
+    'detail.capacityNetwork': 'Kapasitas & Jaringan',
+    'detail.odpDistribution': 'ODP DISTRIBUSI',
+    'detail.portUtilization': 'Pemanfaatan Port',
+    'detail.relationVendor': 'Relasi & Vendor',
+    'detail.topologySummary': 'Ringkasan Topologi',
+    'detail.topologySummaryDescription': 'Ringkasan read-only dari topology inventory approved.',
     'detail.qrIdentity': 'Identitas QR',
     'detail.qrIdentityDescription': 'Identitas asset dari label QR dan data inventory approved.',
     'detail.deviceType': 'Tipe Device',

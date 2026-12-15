@@ -375,6 +375,21 @@
     outline: none;
   }
 
+  /* Forced-colors mode strips box-shadow rings; keep a system-color focus
+     indicator on every interactive element instead. */
+  @media (forced-colors: active) {
+    :focus-visible {
+      outline: 2px solid Highlight !important;
+      outline-offset: 2px;
+    }
+    /* Switch tracks are siblings of a visually-hidden checkbox input; outline
+       the track itself so focus stays visible when the input is clipped. */
+    input:focus-visible + [aria-hidden='true'] {
+      outline: 2px solid Highlight;
+      outline-offset: 2px;
+    }
+  }
+
   body {
     @apply font-sans antialiased;
     margin: 0;

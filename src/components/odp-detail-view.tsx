@@ -625,11 +625,11 @@ export function OdpDetailView({ accessToken, device, pop, regionName, onBack }: 
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2">
               <span className="text-xs font-medium text-primary">
-                {isOdp ? 'ODP DISTRIBUSI' : deviceType}
+                {isOdp ? t('detail.odpDistribution') : deviceType}
               </span>
             </div>
-            <h1 className="mt-0.5 text-xl font-bold tracking-tight text-foreground truncate">{getDeviceName(device)}</h1>
-            <p className="font-mono text-xs text-muted-foreground truncate">{getDeviceSerial(device)}</p>
+            <h1 className="mt-0.5 break-words text-xl font-bold tracking-tight text-foreground">{getDeviceName(device)}</h1>
+            <p className="break-words font-mono text-xs text-muted-foreground">{getDeviceSerial(device)}</p>
           </div>
         </div>
 
@@ -637,7 +637,7 @@ export function OdpDetailView({ accessToken, device, pop, regionName, onBack }: 
         {totalPorts > 0 ? (
           <div className="rounded-[var(--app-radius-control)] border border-border/50 bg-muted/20 p-3 space-y-1.5">
             <div className="flex items-center justify-between text-xs">
-              <span className="text-xs font-medium text-muted-foreground">Port Utilization</span>
+              <span className="text-xs font-medium text-muted-foreground">{t('detail.portUtilization')}</span>
               <span className="font-mono tabular-nums text-xs font-semibold text-foreground">
                 <span className="text-emerald-700 dark:text-emerald-400">{usedPorts}</span> / {totalPorts} port ({Math.min(100, Math.round((usedPorts / totalPorts) * 100))}%)
               </span>
@@ -649,7 +649,7 @@ export function OdpDetailView({ accessToken, device, pop, regionName, onBack }: 
               />
             </div>
             <div className="flex items-center justify-between font-mono text-xs text-muted-foreground pt-0.5">
-              <span>{idlePorts} Idle</span>
+              <span>{idlePorts} {t('detail.portIdle')}</span>
               <span>{usedPorts} {t('detail.portUsed')}</span>
             </div>
           </div>
@@ -665,8 +665,8 @@ export function OdpDetailView({ accessToken, device, pop, regionName, onBack }: 
       <DetailSection title={t('detail.qrIdentity')} description={t('detail.qrIdentityDescription')}>
         <div className="grid grid-cols-2 gap-2.5">
           <InfoTile label={t('detail.deviceType')} value={deviceType} />
-          <InfoTile label="Inventory ID" value={device.device_id || device.inventory_id} />
-          <InfoTile label="Device Name" value={getDeviceName(device)} />
+          <InfoTile label={t('detail.inventoryId')} value={device.device_id || device.inventory_id} />
+          <InfoTile label={t('detail.deviceName')} value={getDeviceName(device)} />
           <InfoTile label="Region" value={regionLabel} />
           <InfoTile label="POP" value={popName} />
           {projectLabel ? <InfoTile label="Project" value={projectLabel} /> : null}
@@ -682,7 +682,7 @@ export function OdpDetailView({ accessToken, device, pop, regionName, onBack }: 
           {isOdp ? <InfoTile label={t('validation.installationType')} value={device.installation_type || valueOf(latestFieldValidation.installation_type as string | null)} /> : null}
           <InfoTile label={t('detail.installationDate')} value={formatRelativeDate(device.installation_date)} />
           <InfoTile label="Kategori Device" value={deviceType} />
-          <InfoTile label="Asset Group" value={device.asset_group} />
+          <InfoTile label={t('detail.assetGroup')} value={device.asset_group} />
           <InfoTile label="Status" value={device.status} />
           <InfoTile label="Validation Status" value={formatValidationStatus(effectiveValidationStatus)} />
           <InfoTile label={t('detail.validationDate')} value={formatRelativeDate(device.validation_date || device.last_validation_at)} />
@@ -695,19 +695,19 @@ export function OdpDetailView({ accessToken, device, pop, regionName, onBack }: 
         </AppAlert>
       ) : null}
 
-      <DetailSection title="Relasi & Vendor">
+      <DetailSection title={t('detail.relationVendor')}>
         <div className="grid grid-cols-2 gap-3">
           <InfoTile label="Region" value={regionLabel} />
           <InfoTile label="POP" value={popName} />
           <InfoTile label="Tenant" value={tenantLabel} />
-          <InfoTile label="Manufacturer" value={device.manufacturer_name} />
-          <InfoTile label="Brand" value={device.brand_name} />
-          <InfoTile label="Model" value={device.model_name} />
+          <InfoTile label={t('detail.manufacturer')} value={device.manufacturer_name} />
+          <InfoTile label={t('detail.brand')} value={device.brand_name} />
+          <InfoTile label={t('detail.model')} value={device.model_name} />
           <InfoTile label="Serial Number" value={device.serial_number} />
         </div>
       </DetailSection>
 
-      <DetailSection title="Capacity & Network">
+      <DetailSection title={t('detail.capacityNetwork')}>
         <div className="grid grid-cols-2 gap-3">
           {!isOdp ? <InfoTile label="Management IP" value={device.management_ip} /> : null}
           {!isOdp ? <InfoTile label="Capacity Core" value={device.capacity_core} /> : null}
@@ -722,7 +722,7 @@ export function OdpDetailView({ accessToken, device, pop, regionName, onBack }: 
       </DetailSection>
 
       {isOdp ? (
-        <DetailSection title="Topology Summary" description="Ringkasan read-only dari topology inventory approved.">
+        <DetailSection title={t('detail.topologySummary')} description={t('detail.topologySummaryDescription')}>
           <div className="grid grid-cols-2 gap-3">
             <InfoTile label="Upstream Connection" value={upstreamConnectionTotal} />
             <InfoTile label="Active Ports" value={activePortTotal} />
