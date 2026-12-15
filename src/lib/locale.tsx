@@ -372,6 +372,7 @@ export type LocaleKey =
   | 'validation.preparingPayload'
   | 'validation.history'
   | 'validation.previous'
+  | 'validation.stepCompleted'
   | 'validation.processing'
   | 'validation.readyApproval'
   | 'validation.requestSending'
@@ -767,6 +768,7 @@ const dictionary: Record<AppLocale, Record<LocaleKey, string>> = {
     'validation.portUsedRequired': 'Used port {port} must have Customer or ONT.',
     'validation.preparingPayload': 'Preparing validation payload...',
     'validation.history': 'Validation History',
+    'validation.stepCompleted': 'completed',
     'validation.previous': 'Prev',
     'validation.processing': 'Processing validation data...',
     'validation.priority': 'Validation Priority',
@@ -1169,6 +1171,7 @@ const dictionary: Record<AppLocale, Record<LocaleKey, string>> = {
     'validation.portUsedRequired': 'Port {port} used wajib punya Customer atau ONT.',
     'validation.preparingPayload': 'Menyiapkan payload validasi...',
     'validation.history': 'Riwayat Validasi',
+    'validation.stepCompleted': 'selesai',
     'validation.previous': 'Prev',
     'validation.processing': 'Memproses data validasi...',
     'validation.priority': 'Prioritas Validasi',

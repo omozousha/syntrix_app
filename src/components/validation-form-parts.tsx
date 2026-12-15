@@ -255,6 +255,7 @@ export function StepPill({
   completed?: boolean;
   onClick: () => void;
 }) {
+  const { t } = useLocale();
   const isDone = Boolean(done || completed);
   return (
     <button
@@ -272,6 +273,7 @@ export function StepPill({
     >
       {step ? <span>{step} •</span> : null}
       <span>{label}</span>
+      {isDone ? <span className="sr-only">({t('validation.stepCompleted')})</span> : null}
     </button>
   );
 }
