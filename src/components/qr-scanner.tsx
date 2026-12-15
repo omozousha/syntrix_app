@@ -287,7 +287,7 @@ export function QRScanner({ onClose, onScan }: QRScannerProps) {
           type="button"
           onClick={() => void scanFromPhoto()}
           disabled={isClosing || isPhotoScanning}
-          className="mx-auto mb-4 inline-flex items-center justify-center gap-2 rounded-[var(--app-radius-control)] border border-white/15 bg-white/10 px-4 py-3 text-[10px] font-bold uppercase tracking-[0.18em] text-white backdrop-blur-md shadow-xl active:scale-[0.96] disabled:opacity-60 transition-[color,background-color,border-color,transform]"
+          className="mx-auto mb-4 inline-flex items-center justify-center gap-2 rounded-[var(--app-radius-control)] border border-white/15 bg-white/10 px-4 py-3 text-[10px] font-bold uppercase tracking-[0.18em] text-white backdrop-blur-md shadow-xl enabled:active:scale-[0.96] disabled:opacity-60 transition-[color,background-color,border-color,transform]"
         >
           {isPhotoScanning ? <RefreshCw className="h-4 w-4 animate-spin" /> : <CameraIcon className="h-4 w-4" />}
           {isPhotoScanning ? t('qr.photoScanning') : t('qr.photoScan')}

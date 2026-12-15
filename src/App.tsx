@@ -447,9 +447,14 @@ const FiberValidationApp = () => {
 
     const applyTheme = () => {
       const nextIsDark = themeMode === 'dark' || (themeMode === 'system' && getSystemPrefersDark());
+      const style = document.createElement('style');
+      style.append(document.createTextNode('*,*::before,*::after{transition:none !important}'));
+      document.head.append(style);
       setIsDarkTheme(nextIsDark);
       document.documentElement.dataset.appTheme = nextIsDark ? 'dark' : 'light';
       document.documentElement.style.colorScheme = nextIsDark ? 'dark' : 'light';
+      void document.body.offsetHeight;
+      requestAnimationFrame(() => requestAnimationFrame(() => style.remove()));
     };
 
     applyTheme();

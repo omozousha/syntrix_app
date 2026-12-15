@@ -340,7 +340,7 @@ export function EvidenceCameraView({ label, deviceName, popName, onCancel, onCap
             type="button"
             onClick={() => void useNativeCameraFallback()}
             disabled={isCapturing}
-            className="rounded-[var(--app-radius-control)] border border-white/15 bg-white/15 px-3 py-3 font-mono text-[10px] font-bold uppercase tracking-wider backdrop-blur-md active:scale-[0.96] disabled:opacity-60 transition-[color,background-color,border-color,transform]"
+            className="rounded-[var(--app-radius-control)] border border-white/15 bg-white/15 px-3 py-3 font-mono text-[10px] font-bold uppercase tracking-wider backdrop-blur-md enabled:active:scale-[0.96] disabled:opacity-60 transition-[color,background-color,border-color,transform]"
           >
             {t('camera.fallback')}
           </button>
@@ -348,7 +348,7 @@ export function EvidenceCameraView({ label, deviceName, popName, onCancel, onCap
             type="button"
             onClick={() => void captureFrame()}
             disabled={isStarting || isCapturing || Boolean(cameraError)}
-            className="flex h-16 w-16 items-center justify-center rounded-full border-4 border-white/40 bg-white text-primary shadow-2xl active:scale-[0.96] disabled:opacity-60 transition-[color,background-color,border-color,transform]"
+            className="flex h-16 w-16 items-center justify-center rounded-full border-4 border-white/40 bg-white text-primary shadow-2xl enabled:active:scale-[0.96] disabled:opacity-60 transition-[color,background-color,border-color,transform]"
             aria-label={t('camera.capture')}
           >
             {isStarting || isCapturing ? <Loader2 className="h-7 w-7 animate-spin" /> : <Camera className="h-7 w-7" />}

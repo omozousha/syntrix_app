@@ -14,7 +14,7 @@ type MetricCardProps = {
 function MetricCardComponent({ label, value, unit, trend, icon: Icon }: MetricCardProps) {
   return (
     <motion.div
-      className="gpu-layer flex min-h-[64px] items-center gap-3 rounded-[var(--app-radius-card)] border border-border/60 bg-card p-3"
+      className="flex min-h-[64px] items-center gap-3 rounded-[var(--app-radius-card)] border border-border/60 bg-card p-3"
     >
       <AppIconTile size="md" tone="primary" className="h-9 w-9 shrink-0 shadow-none">
         <Icon className="h-4 w-4 text-primary" aria-hidden="true" />
