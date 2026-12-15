@@ -1522,7 +1522,7 @@ function OdpValidationForm({ deviceName, accessToken, device, pop, onClose, onSu
                       value={draft.note}
                       onChange={(event) => updateCondition(item.key, { note: event.target.value })}
                       placeholder={t('validation.conditionNotePlaceholder')}
-                      className="mb-3 w-full resize-none rounded-[var(--app-radius-control)] border border-border/60 bg-card px-4 py-3 text-sm font-bold outline-none focus:ring-2 focus:ring-ring focus:border-ring"
+                      className="mb-3 w-full resize-none rounded-[var(--app-radius-control)] border border-border/60 bg-card px-4 py-3 text-base font-bold outline-none sm:text-sm focus:ring-2 focus:ring-ring focus:border-ring"
                     />
                     <FilePicker
                       label={`Evidence ${t(item.labelKey)}`}
@@ -1584,7 +1584,7 @@ function OdpValidationForm({ deviceName, accessToken, device, pop, onClose, onSu
                         value={draft.notes}
                         onChange={(event) => updatePort(portIndex, { notes: event.target.value })}
                         placeholder={t('validation.portNotesPlaceholder')}
-                        className="w-full resize-none rounded-[var(--app-radius-control)] border border-border/60 bg-card px-4 py-3 text-sm font-bold outline-none focus:ring-2 focus:ring-ring focus:border-ring"
+                        className="w-full resize-none rounded-[var(--app-radius-control)] border border-border/60 bg-card px-4 py-3 text-base font-bold outline-none sm:text-sm focus:ring-2 focus:ring-ring focus:border-ring"
                       />
                     </div>
                   </div>
@@ -1611,7 +1611,7 @@ function OdpValidationForm({ deviceName, accessToken, device, pop, onClose, onSu
                 </div>
               </div>
               <InputGroup label={t('validation.findings')}>
-                <textarea value={findings} onChange={(event) => setFindings(event.target.value)} rows={4} className="w-full resize-none rounded-[var(--app-radius-control)] border border-border/60 bg-card px-4 py-3 text-sm font-bold outline-none focus:ring-2 focus:ring-ring focus:border-ring" placeholder={t('validation.findingsPlaceholder')} />
+                <textarea value={findings} onChange={(event) => setFindings(event.target.value)} rows={4} className="w-full resize-none rounded-[var(--app-radius-control)] border border-border/60 bg-card px-4 py-3 text-base font-bold outline-none sm:text-sm focus:ring-2 focus:ring-ring focus:border-ring" placeholder={t('validation.findingsPlaceholder')} />
               </InputGroup>
               {issues.length ? (
                 <div className="space-y-2">
