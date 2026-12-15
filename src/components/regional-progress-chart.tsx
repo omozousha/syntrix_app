@@ -101,7 +101,7 @@ function RegionalProgressChartComponent({ data, isLoading }: RegionalProgressCha
       ) : chartLines.length ? (
         <>
           <div className="rounded-[var(--app-radius-control)] border border-border/50 bg-muted/15 p-3">
-            <svg viewBox="0 0 300 128" className="h-36 w-full overflow-visible" role="img" aria-label="Line chart progress validasi region">
+            <svg viewBox="0 0 300 128" className="h-36 w-full overflow-visible" role="img" aria-label={t('dashboard.chartAlt')}>
               {[0, 25, 50, 75, 100].map((tick) => {
                 const y = 112 - (tick / 100) * 112;
                 return (

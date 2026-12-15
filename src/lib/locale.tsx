@@ -72,6 +72,7 @@ export type LocaleKey =
   | 'dashboard.assetOverview'
   | 'dashboard.lastSync'
   | 'dashboard.lastSubmit'
+  | 'dashboard.chartAlt'
   | 'dashboard.loadingBackend'
   | 'dashboard.mySubmissions'
   | 'dashboard.needsValidation'
@@ -477,6 +478,7 @@ const dictionary: Record<AppLocale, Record<LocaleKey, string>> = {
     'dashboard.assetOverview': 'Asset Overview',
     'dashboard.lastSync': 'Last sync',
     'dashboard.lastSubmit': 'Last submit',
+    'dashboard.chartAlt': 'Line chart of validation progress by region',
     'dashboard.loadingBackend': 'Syncing backend data',
     'dashboard.mySubmissions': 'My Submissions',
     'dashboard.needsValidation': 'Needs Validation',
@@ -881,6 +883,7 @@ const dictionary: Record<AppLocale, Record<LocaleKey, string>> = {
     'dashboard.assetOverview': 'Asset Overview',
     'dashboard.lastSync': 'Last sync',
     'dashboard.lastSubmit': 'Submit terakhir',
+    'dashboard.chartAlt': 'Grafik garis progres validasi per region',
     'dashboard.loadingBackend': 'Sinkronisasi data backend',
     'dashboard.mySubmissions': 'Submit Saya',
     'dashboard.needsValidation': 'Perlu Validasi',
