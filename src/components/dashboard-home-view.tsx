@@ -80,10 +80,16 @@ export function DashboardHomeView({
 
         {/* 4 Metric Cards Grid */}
         <div className="grid grid-cols-2 gap-2">
-          <MetricCard label={t('dashboard.totalPop')} value={totalPops} unit="POP" icon={MapPin} />
-          <MetricCard label={t('dashboard.totalDevice')} value={totalDevices} unit="Asset" icon={Cpu} />
-          <MetricCard label={t('dashboard.needsValidation')} value={totalActionNeeded} unit="Asset" icon={AlertTriangle} />
-          <MetricCard label={t('dashboard.validated')} value={totalValidated} unit="Asset" icon={CheckCircle2} />
+          <MetricCard label={t('dashboard.totalPop')} value={totalPops} unit="POP" icon={MapPin} onClick={onOpenAssets} />
+          <MetricCard label={t('dashboard.totalDevice')} value={totalDevices} unit="Asset" icon={Cpu} onClick={onOpenAssets} />
+          <MetricCard
+            label={t('dashboard.needsValidation')}
+            value={totalActionNeeded}
+            unit="Asset"
+            icon={AlertTriangle}
+            onClick={() => document.getElementById('validation-priority')?.scrollIntoView()}
+          />
+          <MetricCard label={t('dashboard.validated')} value={totalValidated} unit="Asset" icon={CheckCircle2} onClick={onOpenValidationHistory} />
         </div>
 
         {/* My Submissions banner */}

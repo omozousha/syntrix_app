@@ -176,7 +176,7 @@ export function ValidationPrioritySection({ devices, validatorHistory = [], onOp
   };
 
   return (
-    <section className="space-y-4">
+    <section id="validation-priority" className="scroll-mt-24 space-y-4">
       <div className="flex flex-col gap-3">
         <div className="flex items-center justify-between">
           <div>
