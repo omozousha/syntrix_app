@@ -116,7 +116,7 @@ export function AppTopBar({
 
             {/* Identity & Region */}
             <div className="min-w-0 text-start">
-              <h1 className="truncate text-sm font-bold tracking-tight text-foreground leading-tight">{getUserName(currentUser)}</h1>
+              <p className="truncate text-sm font-bold tracking-tight text-foreground leading-tight">{getUserName(currentUser)}</p>
               <div className="mt-1 flex items-center gap-1.5">
                 <span className="max-w-[10rem] truncate rounded-md border border-primary/30 bg-primary/10 px-1.5 py-0.5 font-mono text-xs font-semibold text-primary">
                   {regionDisplayName}

@@ -88,7 +88,7 @@ function RegionalProgressChartComponent({ data, isLoading }: RegionalProgressCha
           </AppIconTile>
           <div className="min-w-0">
             <p className="app-label">{t('regional.subtitle')}</p>
-            <h3 className="text-sm font-bold text-foreground">{t('regional.title')}</h3>
+            <h2 className="text-sm font-bold text-foreground">{t('regional.title')}</h2>
           </div>
         </div>
         <div className="shrink-0 rounded-full border border-border/60 bg-muted/30 px-2.5 py-0.5 text-xs font-medium text-muted-foreground">

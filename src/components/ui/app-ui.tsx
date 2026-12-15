@@ -168,7 +168,7 @@ export function SecondaryScreenHeader({
       </AppButton>
       <div className="min-w-0">
         {eyebrow ? <p className="app-label">{eyebrow}</p> : null}
-        <h2 className="truncate text-base font-bold tracking-tight text-foreground">{title}</h2>
+        <h1 className="truncate text-base font-bold tracking-tight text-foreground">{title}</h1>
         {description ? <p className="truncate text-xs text-muted-foreground">{description}</p> : null}
       </div>
     </div>

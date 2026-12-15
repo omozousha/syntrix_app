@@ -68,9 +68,9 @@ export function DashboardHomeView({
       <section className="space-y-4">
         <div className="flex items-center justify-between gap-3">
           <div className="min-w-0">
-            <h2 className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
+            <h1 className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
               <Network className="size-4 text-primary" aria-hidden="true" /> {t('dashboard.scopeSummary')}
-            </h2>
+            </h1>
             <p className="mt-0.5 text-xs text-muted-foreground">
               {t('dashboard.lastSync')}: {isDataLoading ? t('dashboard.loadingBackend') : lastScopeSyncLabel}{showSyncTimezone ? ' WIB' : ''}
             </p>

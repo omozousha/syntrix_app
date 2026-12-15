@@ -52,7 +52,7 @@ export function AssetBrowserHeader({
           </AppIconTile>
           <div>
             <p className="app-label">{t('app.asset')}</p>
-            <h2 className="app-title text-base font-bold">{t('asset.overview')}</h2>
+            <h1 className="app-title text-base font-bold">{t('asset.overview')}</h1>
           </div>
         </div>
       ) : (
