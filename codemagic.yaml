@@ -1,0 +1,39 @@
+workflows:
+  ios-unsigned:
+    name: Syntrix-One iOS (unsigned, for sideloading)
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    environment:
+      node: lts
+      xcode: latest
+      vars:
+        XCODE_PROJECT: "ios/App/App.xcodeproj"
+        XCODE_TARGET: "App"
+    scripts:
+      - name: Install npm dependencies
+        script: |
+          npm ci
+      - name: Build web assets and sync Capacitor iOS
+        script: |
+          npm run build
+          npx cap sync ios
+      - name: Build unsigned iOS app (Release)
+        script: |
+          xcodebuild \
+            -project "$XCODE_PROJECT" \
+            -target "$XCODE_TARGET" \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build
+      - name: Package unsigned IPA
+        script: |
+          mkdir -p Payload
+          cp -r build/Build/Products/Release-iphoneos/App.app Payload/
+          zip -qr Syntrix-One-unsigned.ipa Payload
+          ls -lh Syntrix-One-unsigned.ipa
+    artifacts:
+      - Syntrix-One-unsigned.ipa
