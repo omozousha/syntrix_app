@@ -74,10 +74,10 @@ export function ValidationHistoryView({ history, isLoading = false, onBack, onOp
       key="validation-history"
       id="main-content"
       tabIndex={-1}
-      initial={{ opacity: 0, x: 14 }}
+      initial={{ opacity: 0 }}
       animate={{ opacity: 1, x: 0 }}
-      exit={{ opacity: 0, x: -14 }}
-      transition={{ duration: 0.18, ease: 'easeOut' }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: 0.15, ease: 'easeOut' }}
       className="app-page-x app-page-bottom flex-1 space-y-5"
     >
       <section className="app-surface flex items-center gap-3.5 p-3 rounded-[var(--app-radius-card)]">

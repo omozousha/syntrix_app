@@ -68,9 +68,9 @@ export function AppToast({
       <AnimatePresence>
         {open ? (
           <motion.div
-            initial={{ y: 80, opacity: 0, scale: 0.95 }}
+            initial={{ y: 24, opacity: 0, scale: 0.96 }}
             animate={{ y: 0, opacity: 1, scale: 1 }}
-            exit={{ y: 80, opacity: 0, scale: 0.95 }}
+            exit={{ y: 24, opacity: 0, scale: 0.96 }}
             transition={{ type: 'spring', damping: 25, stiffness: 350 }}
             className="pointer-events-auto"
           >

@@ -119,8 +119,8 @@ function toNotificationTone(item: UserNotificationItem): AppNotification['type']
   return 'optimal';
 }
 
-const pageTransition = { duration: 0.18, ease: 'easeOut' } as const;
-const slidePageIn = { opacity: 1, x: 0, y: 0 } as const;
+const pageTransition = { duration: 0.15, ease: 'easeOut' } as const;
+const slidePageIn = { opacity: 1 } as const;
 
 function isThemeMode(value: string | null): value is ThemeMode {
   return value === 'system' || value === 'light' || value === 'dark';
@@ -1435,9 +1435,9 @@ const FiberValidationApp = () => {
               key="profile"
               id="main-content"
               tabIndex={-1}
-              initial={{ opacity: 0, y: 12 }}
+              initial={{ opacity: 0 }}
               animate={slidePageIn}
-              exit={{ opacity: 0, y: -12 }}
+              exit={{ opacity: 0 }}
               transition={pageTransition}
               className="app-page-x app-secondary-page flex-1"
             >
@@ -1469,9 +1469,9 @@ const FiberValidationApp = () => {
               key="settings"
               id="main-content"
               tabIndex={-1}
-              initial={{ opacity: 0, y: 12 }}
+              initial={{ opacity: 0 }}
               animate={slidePageIn}
-              exit={{ opacity: 0, y: -12 }}
+              exit={{ opacity: 0 }}
               transition={pageTransition}
               className="app-page-x app-secondary-page flex-1"
             >
@@ -1494,9 +1494,9 @@ const FiberValidationApp = () => {
               key="about"
               id="main-content"
               tabIndex={-1}
-              initial={{ opacity: 0, y: 12 }}
+              initial={{ opacity: 0 }}
               animate={slidePageIn}
-              exit={{ opacity: 0, y: -12 }}
+              exit={{ opacity: 0 }}
               transition={pageTransition}
               className="app-page-x app-secondary-page flex-1"
             >

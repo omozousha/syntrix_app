@@ -83,7 +83,7 @@ export function ActivityDialog({
           />
           <motion.div
             ref={dialogRef}
-            initial={{ y: 20, scale: 0.95, opacity: 0 }}
+            initial={{ y: 20, scale: 0.98, opacity: 0 }}
             animate={{ y: 0, scale: 1, opacity: 1 }}
             exit={{ y: 20, scale: 0.95, opacity: 0 }}
             transition={{ type: 'spring', damping: 25, stiffness: 350 }}

@@ -86,10 +86,10 @@ export function AssetBrowserView({
       key="assets"
       id="main-content"
       tabIndex={-1}
-      initial={{ opacity: 0, x: 12 }}
+      initial={{ opacity: 0 }}
       animate={{ opacity: 1, x: 0 }}
-      exit={{ opacity: 0, x: -12 }}
-      transition={{ duration: 0.18, ease: 'easeOut' }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: 0.15, ease: 'easeOut' }}
       className="app-page-x app-page-bottom flex-1 space-y-8"
     >
       <div className="flex flex-col gap-4">

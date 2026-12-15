@@ -29,8 +29,8 @@ type DashboardHomeViewProps = {
   onOpenValidationHistory: () => void;
 };
 
-const pageTransition = { duration: 0.18, ease: 'easeOut' } as const;
-const slidePageIn = { opacity: 1, x: 0, y: 0 } as const;
+const pageTransition = { duration: 0.15, ease: 'easeOut' } as const;
+const slidePageIn = { opacity: 1 } as const;
 
 export function DashboardHomeView({
   dataError,
@@ -58,9 +58,9 @@ export function DashboardHomeView({
       key="home"
       id="main-content"
       tabIndex={-1}
-      initial={{ opacity: 0, x: -12 }}
+      initial={{ opacity: 0 }}
       animate={slidePageIn}
-      exit={{ opacity: 0, x: 12 }}
+      exit={{ opacity: 0 }}
       transition={pageTransition}
       className="app-page-x app-page-bottom flex-1 space-y-8"
     >
