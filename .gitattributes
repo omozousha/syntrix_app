@@ -1,0 +1,9 @@
+# Prevent Git text/CRLF handling from corrupting binary assets.
+# (A previous UTF-8 round-trip replaced bytes in PNG files with U+FFFD.)
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.gif binary
+*.ico binary
+*.woff2 binary
