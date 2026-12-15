@@ -4,6 +4,7 @@ import { CameraIcon, RefreshCw, X, Zap } from 'lucide-react';
 import { motion } from 'motion/react';
 import { AppButton } from './ui/app-ui';
 import { useLocale } from '../lib/locale';
+import type { Html5Qrcode } from 'html5-qrcode';
 import { canUseNativeTorch, setNativeTorch } from '../lib/native-torch';
 import {
   canUseNativeBarcodeScanner,
@@ -23,6 +24,7 @@ export function QRScanner({ onClose, onScan }: QRScannerProps) {
   const onScanRef = useRef(onScan);
   const hasScannedRef = useRef(false);
   const isClosingRef = useRef(false);
+  const webScannerRef = useRef<Html5Qrcode | null>(null);
 
   const [scannerStatus, setScannerStatus] = useState(t('qr.startingCamera'));
   const [scannerError, setScannerError] = useState('');
@@ -60,7 +62,7 @@ export function QRScanner({ onClose, onScan }: QRScannerProps) {
       void setNativeTorch(false);
       setTorchOn(false);
     }
-    await stopNativeBarcodeScan();
+    await Promise.allSettled([stopNativeBarcodeScan(), stopWebScanner()]);
     onCloseRef.current();
   }, []);
 
@@ -88,6 +90,66 @@ export function QRScanner({ onClose, onScan }: QRScannerProps) {
     torchOnRef.current = torchOn;
   }, [torchOn]);
 
+  const stopWebScanner = useCallback(async () => {
+    const scanner = webScannerRef.current;
+    if (!scanner) return;
+    webScannerRef.current = null;
+    try {
+      await scanner.stop();
+    } catch {
+      // Scanner may already be stopped.
+    }
+    try {
+      scanner.clear();
+    } catch {
+      // Container may already be cleared.
+    }
+  }, []);
+
+  const handleScanned = useCallback((value: string) => {
+    if (hasScannedRef.current || isClosingRef.current) return;
+    hasScannedRef.current = true;
+    isClosingRef.current = true;
+    setIsClosing(true);
+    setScannerStatus(t('qr.scannedOpening'));
+
+    if (torchOnRef.current) {
+      void setNativeTorch(false);
+      setTorchOn(false);
+    }
+
+    void Promise.allSettled([stopNativeBarcodeScan(), stopWebScanner()]).finally(() => {
+      requestAnimationFrame(() => {
+        void onScanRef.current(value);
+      });
+      onCloseRef.current();
+    });
+  }, [stopWebScanner, t]);
+
+  // Web fallback (iOS/browser): html5-qrcode drives the rear camera
+  // through getUserMedia inside the WebView.
+  const startWebScanner = useCallback(async () => {
+    try {
+      const { Html5Qrcode } = await import('html5-qrcode');
+      await stopWebScanner();
+      const scanner = new Html5Qrcode('qr-web-scanner');
+      webScannerRef.current = scanner;
+      await scanner.start(
+        { facingMode: 'environment' },
+        { fps: 10, qrbox: { width: 250, height: 250 } },
+        (decodedText) => handleScanned(decodedText),
+        () => {
+          // Per-frame decode misses are expected; ignore.
+        },
+      );
+      setScannerStatus(t('qr.cameraActive'));
+    } catch (error) {
+      console.error('Failed to start web barcode scanner:', error);
+      setScannerStatus(t('qr.cameraNotReady'));
+      setScannerError((error as Error).message || t('qr.cameraOpenFailed'));
+    }
+  }, [handleScanned, stopWebScanner, t]);
+
   const startScanner = useCallback(async () => {
     hasScannedRef.current = false;
     isClosingRef.current = false;
@@ -96,8 +158,7 @@ export function QRScanner({ onClose, onScan }: QRScannerProps) {
     setScannerStatus(t('qr.openingCamera'));
 
     if (!canUseNativeBarcodeScanner()) {
-      setScannerStatus(t('qr.cameraNotReady'));
-      setScannerError('Scanner native belum tersedia di platform ini.');
+      await startWebScanner();
       return;
     }
 
@@ -109,23 +170,7 @@ export function QRScanner({ onClose, onScan }: QRScannerProps) {
       // with auto-zoom and continuous autofocus handled at the OS layer.
       void waitForNativeBarcodeScanned()
         .then((result) => {
-          if (hasScannedRef.current || isClosingRef.current) return;
-          hasScannedRef.current = true;
-          isClosingRef.current = true;
-          setIsClosing(true);
-          setScannerStatus(t('qr.scannedOpening'));
-
-          if (torchOnRef.current) {
-            void setNativeTorch(false);
-            setTorchOn(false);
-          }
-
-          void stopNativeBarcodeScan().finally(() => {
-            requestAnimationFrame(() => {
-              void onScanRef.current(result.value);
-            });
-            onCloseRef.current();
-          });
+          handleScanned(result.value);
         })
         .catch((error: unknown) => {
           if (isClosingRef.current) return;
@@ -136,9 +181,11 @@ export function QRScanner({ onClose, onScan }: QRScannerProps) {
       setScannerStatus(t('qr.cameraNotReady'));
       setScannerError((error as Error).message || t('qr.cameraOpenFailed'));
     }
-  }, [t]);
+  }, [handleScanned, startWebScanner, t]);
 
-  // Static photo scan fallback (reads high-res photo via Capacitor Camera)
+  // Static photo scan fallback: capture a photo, then decode the QR
+  // from the image with html5-qrcode (works on iOS where the native
+  // live scanner is Android-only).
   const scanFromPhoto = useCallback(async () => {
     if (isPhotoScanning || isClosingRef.current) return;
 
@@ -147,7 +194,7 @@ export function QRScanner({ onClose, onScan }: QRScannerProps) {
     setScannerStatus(t('qr.photoOpening'));
 
     try {
-      await stopNativeBarcodeScan();
+      await Promise.allSettled([stopNativeBarcodeScan(), stopWebScanner()]);
 
       const photo = await Camera.getPhoto({
         allowEditing: false,
@@ -164,27 +211,42 @@ export function QRScanner({ onClose, onScan }: QRScannerProps) {
 
       setScannerStatus(t('qr.photoScanning'));
 
-      // If a native barcode analyzer from image is added in Phase 2, wire
-      // here. For now, restarting the native live scanner is the primary path.
-      setScannerError('Scan dari foto sedang diproses. Silakan gunakan scanner live.');
-      await startScanner();
+      const { Html5Qrcode } = await import('html5-qrcode');
+      const blob = await (await fetch(photo.dataUrl)).blob();
+      const file = new File([blob], 'qr-photo.jpg', { type: blob.type || 'image/jpeg' });
+      const decoder = new Html5Qrcode('qr-web-scanner');
+      try {
+        const decodedText = await decoder.scanFile(file, false);
+        handleScanned(decodedText);
+        return;
+      } finally {
+        try {
+          decoder.clear();
+        } catch {
+          // Container may already be cleared.
+        }
+      }
     } catch (error) {
       console.error('Photo QR scan error:', error);
-      setScannerStatus(t('qr.cameraNotReady'));
-      setScannerError((error as Error).message || t('qr.photoFailed'));
+      const message = (error as Error).message || '';
+      if (!/cancel/i.test(message)) {
+        setScannerStatus(t('qr.cameraNotReady'));
+        setScannerError(message || t('qr.photoFailed'));
+      }
       await startScanner();
     } finally {
       setIsPhotoScanning(false);
     }
-  }, [isPhotoScanning, startScanner, t]);
+  }, [handleScanned, isPhotoScanning, startScanner, stopWebScanner, t]);
 
   useEffect(() => {
     void startScanner();
     return () => {
       void stopNativeBarcodeScan();
+      void stopWebScanner();
       void setNativeTorch(false);
     };
-  }, [startScanner]);
+  }, [startScanner, stopWebScanner]);
 
   return (
     <motion.div
@@ -234,6 +296,12 @@ export function QRScanner({ onClose, onScan }: QRScannerProps) {
           id="scanner-region"
           className="relative aspect-square h-full max-h-[320px] w-auto max-w-full overflow-hidden rounded-[2.5rem] border-2 border-primary shadow-[0_0_60px_rgba(106,92,210,0.35)]"
         >
+          {/* Web-scanner host (iOS/browser fallback): html5-qrcode injects
+              its <video> here. Empty — and invisible — on Android native. */}
+          <div
+            id="qr-web-scanner"
+            className="absolute inset-0 [&_video]:h-full [&_video]:w-full [&_video]:object-cover"
+          />
           {/* Framing marker tracks the decode window at every size (24px inset). */}
           <div className="pointer-events-none absolute inset-3 rounded-[2rem] border-2 border-dashed border-white/40" aria-hidden="true" />
           {/* Animated red laser scan line */}
