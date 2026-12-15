@@ -119,6 +119,8 @@ export function AssetBrowserView({
               filteredPops={filteredPops}
               odpCountByPopId={odpCountByPopId}
               onSelectPop={onSelectPop}
+              searchQuery={assetSearch}
+              onClearSearch={() => onSearchChange('')}
             />
           </motion.div>
         ) : screen === 'pop-detail' && selectedPop ? (

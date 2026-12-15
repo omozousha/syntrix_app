@@ -102,15 +102,35 @@ export function PopList({
   filteredPops,
   odpCountByPopId,
   onSelectPop,
+  searchQuery,
+  onClearSearch,
 }: {
   deviceCountByPopId: Map<string, number>;
   filteredPops: PopItem[];
   odpCountByPopId: Map<string, number>;
   onSelectPop: (pop: PopItem) => void;
+  searchQuery?: string;
+  onClearSearch?: () => void;
 }) {
   const { t } = useLocale();
   if (!filteredPops.length) {
-    return <EmptyState icon={<Search className="h-8 w-8 opacity-30" />} title={t('asset.emptyPop')} />;
+    return (
+      <EmptyState
+        icon={<Search className="h-8 w-8 opacity-30" aria-hidden="true" />}
+        title={t('asset.emptyPop')}
+        action={
+          searchQuery && onClearSearch ? (
+            <button
+              type="button"
+              onClick={onClearSearch}
+              className="inline-flex items-center gap-1.5 rounded-[var(--app-radius-control)] border border-border/60 bg-card px-3 py-2 text-xs font-semibold text-foreground shadow-xs transition-colors hover:border-primary/40 active:scale-[0.96] focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              {t('asset.clearSearch')}
+            </button>
+          ) : undefined
+        }
+      />
+    );
   }
 
   return (
@@ -311,12 +331,13 @@ function Metric({ label, value }: { label: string; value: string | number }) {
   );
 }
 
-export function EmptyState({ icon, title, description }: { icon: ReactNode; title: string; description?: string }) {
+export function EmptyState({ icon, title, description, action }: { icon: ReactNode; title: string; description?: string; action?: ReactNode }) {
   return (
     <div className="rounded-[var(--app-radius-card)] border border-dashed border-border/60 bg-muted/10 p-8 text-center text-muted-foreground space-y-2">
       <div className="mx-auto flex justify-center text-muted-foreground/50">{icon}</div>
       <p className="text-xs font-medium text-foreground">{title}</p>
       {description ? <p className="text-xs text-muted-foreground leading-relaxed max-w-xs mx-auto">{description}</p> : null}
+      {action ? <div className="flex justify-center pt-1">{action}</div> : null}
     </div>
   );
 }

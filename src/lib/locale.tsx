@@ -32,6 +32,7 @@ export type LocaleKey =
   | 'app.synced'
   | 'app.validator'
   | 'asset.backOpen'
+  | 'asset.clearSearch'
   | 'asset.deviceList'
   | 'asset.emptyDeviceFilter'
   | 'asset.emptyDevicePop'
@@ -436,6 +437,7 @@ const dictionary: Record<AppLocale, Record<LocaleKey, string>> = {
     'app.synced': 'Synced',
     'app.validator': 'Validator',
     'asset.backOpen': 'Open',
+    'asset.clearSearch': 'Clear search',
     'asset.deviceList': 'Device List',
     'asset.emptyDeviceFilter': 'No device matches the filter',
     'asset.emptyDevicePop': 'No device in this POP yet',
@@ -839,6 +841,7 @@ const dictionary: Record<AppLocale, Record<LocaleKey, string>> = {
     'app.synced': 'Tersinkron',
     'app.validator': 'Validator',
     'asset.backOpen': 'Buka',
+    'asset.clearSearch': 'Hapus pencarian',
     'asset.deviceList': 'Daftar Device',
     'asset.emptyDeviceFilter': 'Tidak ada device sesuai filter',
     'asset.emptyDevicePop': 'Belum ada device di POP ini',
