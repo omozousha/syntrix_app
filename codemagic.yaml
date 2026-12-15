@@ -8,7 +8,7 @@ workflows:
       xcode: latest
       vars:
         XCODE_PROJECT: "ios/App/App.xcodeproj"
-        XCODE_TARGET: "App"
+        XCODE_SCHEME: "App"
     scripts:
       - name: Install npm dependencies
         script: |
@@ -21,7 +21,7 @@ workflows:
         script: |
           xcodebuild \
             -project "$XCODE_PROJECT" \
-            -target "$XCODE_TARGET" \
+            -scheme "$XCODE_SCHEME" \
             -configuration Release \
             -sdk iphoneos \
             -derivedDataPath build \
