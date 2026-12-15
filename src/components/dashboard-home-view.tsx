@@ -1,4 +1,4 @@
-import { AlertTriangle, CheckCircle2, ClipboardCheck, Cpu, MapPin, Network, ChevronRight } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, ClipboardCheck, Cpu, MapPin, Network, ChevronRight, RefreshCw } from 'lucide-react';
 import { motion } from 'motion/react';
 import type { DeviceItem, ValidationProgressPayload, ValidatorValidationHistoryItem } from '../services/api';
 import { useLocale } from '../lib/locale';
@@ -27,6 +27,7 @@ type DashboardHomeViewProps = {
   onOpenAssets: () => void;
   onOpenDevice: (device: DeviceItem) => void;
   onOpenValidationHistory: () => void;
+  onRetryData?: () => void;
 };
 
 const pageTransition = { duration: 0.18, ease: 'easeOut' } as const;
@@ -50,6 +51,7 @@ export function DashboardHomeView({
   onOpenAssets,
   onOpenDevice,
   onOpenValidationHistory,
+  onRetryData,
 }: DashboardHomeViewProps) {
   const { t } = useLocale();
 
@@ -115,8 +117,18 @@ export function DashboardHomeView({
         </button>
 
         {dataError ? (
-          <div className="rounded-[var(--app-radius-control)] border border-rose-500/30 bg-rose-500/10 p-3 text-xs font-medium text-rose-600 dark:text-rose-400">
-            {dataError}
+          <div role="alert" className="rounded-[var(--app-radius-control)] border border-rose-500/30 bg-rose-500/10 p-3 text-xs font-medium text-rose-600 dark:text-rose-400">
+            <p>{dataError}</p>
+            {onRetryData ? (
+              <button
+                type="button"
+                onClick={onRetryData}
+                className="mt-2 inline-flex items-center gap-1.5 rounded-[var(--app-radius-control)] border border-rose-500/40 bg-card px-3 py-1.5 text-xs font-semibold text-rose-700 transition-colors hover:bg-rose-500/10 active:scale-[0.96] focus-visible:ring-2 focus-visible:ring-ring dark:text-rose-300"
+              >
+                <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+                {t('qr.retry')}
+              </button>
+            ) : null}
           </div>
         ) : null}
         {isDataLoading ? (

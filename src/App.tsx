@@ -1383,6 +1383,11 @@ const FiberValidationApp = () => {
               onOpenAssets={() => setActiveTab('assets')}
               onOpenDevice={(device) => void openDeviceDetail(device)}
               onOpenValidationHistory={() => setActiveTab('history')}
+              onRetryData={() => {
+                void validatorScopeQuery.refetch();
+                void regionalProgressQuery.refetch();
+                void validationHistoryQuery.refetch();
+              }}
             />
           )}
 
