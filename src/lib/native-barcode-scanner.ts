@@ -8,10 +8,12 @@ import { Capacitor, registerPlugin } from '@capacitor/core';
  * and is registered in MainActivity.onCreate() — no new npm dependency.
  *
  * Android: CameraX + ML Kit Barcode Scanning (NN on-device, motion-tolerant).
- * iOS (Phase 2): AVFoundation + Vision (VNDetectBarcodesRequest).
+ * iOS: AVFoundation + Vision (VNDetectBarcodesRequest), implemented in
+ * ios/App/App/NativePlugins.swift and registered manually in SceneDelegate
+ * (cap sync does not discover App-target plugins into packageClassList).
  *
- * iOS / web: returns canUseNativeBarcodeScanner() === false, so the React
- * caller keeps a fallback (or renders a "please use Android" hint).
+ * Web (no native plugin): returns canUseNativeBarcodeScanner() === false,
+ * so the React caller falls back to the html5-qrcode web scanner.
  */
 type BarcodeScannerPlugin = {
   startScan(): Promise<{ active?: boolean; alreadyActive?: boolean }>;

@@ -9,7 +9,17 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         guard let windowScene = scene as? UIWindowScene else { return }
 
         window = UIWindow(windowScene: windowScene)
-        window?.rootViewController = CAPBridgeViewController()
+        let bridgeViewController = CAPBridgeViewController()
+        // Force loadView so the bridge exists, then register the in-house
+        // native scanner/torch plugins before the page loads (their JS
+        // headers are injected at document start). Instance registration
+        // works even with autoRegisterPlugins enabled, unlike
+        // registerPluginType. cap sync does not discover App-target
+        // plugins into packageClassList, so this is the reliable path.
+        bridgeViewController.loadViewIfNeeded()
+        bridgeViewController.bridge?.registerPluginInstance(BarcodeScannerPlugin())
+        bridgeViewController.bridge?.registerPluginInstance(TorchPlugin())
+        window?.rootViewController = bridgeViewController
         window?.makeKeyAndVisible()
 
         if let urlContext = connectionOptions.urlContexts.first {

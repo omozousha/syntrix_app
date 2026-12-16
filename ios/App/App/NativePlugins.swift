@@ -1,0 +1,363 @@
+import AVFoundation
+import Capacitor
+import Foundation
+import UIKit
+import Vision
+
+/// Full-bounds container for the capture preview layer. Keeps the layer
+/// sized to the container on rotation/resize.
+private final class PreviewContainerView: UIView {
+    let previewLayer: AVCaptureVideoPreviewLayer
+
+    init(session: AVCaptureSession) {
+        previewLayer = AVCaptureVideoPreviewLayer(session: session)
+        previewLayer.videoGravity = .resizeAspectFill
+        super.init(frame: .zero)
+        layer.addSublayer(previewLayer)
+    }
+
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        previewLayer.frame = bounds
+    }
+}
+
+/// Native QR/barcode scanner for iOS, mirroring the Android
+/// `BarcodeScannerPlugin` (CameraX + ML Kit) contract used by
+/// `src/lib/native-barcode-scanner.ts`:
+/// - rear camera via AVFoundation, preview drawn behind the transparent
+///   WebView (React overlay renders reticle / torch / close on top)
+/// - Vision `VNDetectBarcodesRequest` on every video frame
+/// - `barcodeScanned` event with `{ value, format }`, 500 ms debounce
+/// - torch is NOT driven here; `TorchPlugin` below drives it through the
+///   shared active capture device.
+@objc(BarcodeScannerPlugin)
+public class BarcodeScannerPlugin: CAPPlugin, CAPBridgedPlugin {
+    public let identifier = "BarcodeScannerPlugin"
+    public let jsName = "BarcodeScanner"
+    public let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "startScan", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "stopScan", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "setZoom", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "focusPoint", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "isAvailable", returnType: CAPPluginReturnPromise),
+    ]
+
+    /// Device owned by the running scan session, shared with TorchPlugin.
+    static weak var activeDevice: AVCaptureDevice?
+
+    private let session = AVCaptureSession()
+    private let videoQueue = DispatchQueue(label: "io.syntrixone.barcode.video")
+    private let videoOutput = AVCaptureVideoDataOutput()
+    private var previewContainer: PreviewContainerView?
+    private var currentDevice: AVCaptureDevice?
+    private var isScanning = false
+    private var isDetecting = false
+    private var lastPayload: String?
+    private var lastEmitDate = Date.distantPast
+    private var previousWebViewOpaque = true
+    private var previousWebViewBackground: UIColor?
+
+    @objc public func isAvailable(_ call: CAPPluginCall) {
+        call.resolve(["available": AVCaptureDevice.default(for: .video) != nil])
+    }
+
+    @objc public func startScan(_ call: CAPPluginCall) {
+        switch AVCaptureDevice.authorizationStatus(for: .video) {
+        case .authorized:
+            startSession(call)
+        case .notDetermined:
+            AVCaptureDevice.requestAccess(for: .video) { granted in
+                DispatchQueue.main.async { [weak self] in
+                    guard let strongSelf = self else { return }
+                    if granted {
+                        strongSelf.startSession(call)
+                    } else {
+                        call.reject("Camera permission denied. Izinkan akses kamera di Pengaturan iPhone, lalu coba lagi.")
+                    }
+                }
+            }
+        default:
+            call.reject("Camera permission denied. Izinkan akses kamera di Pengaturan iPhone, lalu coba lagi.")
+        }
+    }
+
+    private func startSession(_ call: CAPPluginCall) {
+        if isScanning {
+            call.resolve(["alreadyActive": true])
+            return
+        }
+        DispatchQueue.main.async { [weak self] in
+            guard let strongSelf = self else { return }
+            do {
+                try strongSelf.configureSession()
+                strongSelf.attachPreview()
+                BarcodeScannerPlugin.activeDevice = strongSelf.currentDevice
+                strongSelf.isScanning = true
+                DispatchQueue.global(qos: .userInitiated).async {
+                    strongSelf.session.startRunning()
+                }
+                call.resolve(["active": true])
+            } catch {
+                strongSelf.isScanning = false
+                call.reject("Camera could not be opened: \(error.localizedDescription)")
+            }
+        }
+    }
+
+    private func configureSession() throws {
+        session.beginConfiguration()
+        defer { session.commitConfiguration() }
+
+        if session.canSetSessionPreset(.hd1280x720) {
+            session.sessionPreset = .hd1280x720
+        } else {
+            session.sessionPreset = .high
+        }
+
+        for input in session.inputs {
+            session.removeInput(input)
+        }
+        for output in session.outputs {
+            session.removeOutput(output)
+        }
+
+        guard let device = AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: .back) else {
+            throw NSError(domain: "BarcodeScannerPlugin", code: 1, userInfo: [NSLocalizedDescriptionKey: "No back camera available"])
+        }
+        let input = try AVCaptureDeviceInput(device: device)
+        guard session.canAddInput(input) else {
+            throw NSError(domain: "BarcodeScannerPlugin", code: 2, userInfo: [NSLocalizedDescriptionKey: "Could not add camera input"])
+        }
+        session.addInput(input)
+        currentDevice = device
+
+        videoOutput.videoSettings = [kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA]
+        videoOutput.alwaysDiscardsLateVideoFrames = true
+        videoOutput.setSampleBufferDelegate(self, queue: videoQueue)
+        guard session.canAddOutput(videoOutput) else {
+            throw NSError(domain: "BarcodeScannerPlugin", code: 3, userInfo: [NSLocalizedDescriptionKey: "Could not add video output"])
+        }
+        session.addOutput(videoOutput)
+    }
+
+    private func attachPreview() {
+        guard previewContainer == nil, let webView = self.webView, let superview = webView.superview else { return }
+        previousWebViewOpaque = webView.isOpaque
+        previousWebViewBackground = webView.backgroundColor
+        webView.isOpaque = false
+        webView.backgroundColor = .clear
+
+        let container = PreviewContainerView(session: session)
+        container.frame = superview.bounds
+        container.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        container.backgroundColor = .clear
+        container.isUserInteractionEnabled = false
+        superview.insertSubview(container, belowSubview: webView)
+        previewContainer = container
+    }
+
+    private func detachPreview() {
+        previewContainer?.removeFromSuperview()
+        previewContainer = nil
+        if let webView = self.webView {
+            webView.isOpaque = previousWebViewOpaque
+            webView.backgroundColor = previousWebViewBackground
+        }
+    }
+
+    @objc public func stopScan(_ call: CAPPluginCall) {
+        DispatchQueue.main.async { [weak self] in
+            guard let strongSelf = self else {
+                call.resolve()
+                return
+            }
+            strongSelf.resetZoomAndTorch()
+            strongSelf.isScanning = false
+            if BarcodeScannerPlugin.activeDevice === strongSelf.currentDevice {
+                BarcodeScannerPlugin.activeDevice = nil
+            }
+            strongSelf.currentDevice = nil
+            strongSelf.detachPreview()
+            DispatchQueue.global(qos: .userInitiated).async {
+                strongSelf.session.stopRunning()
+            }
+            call.resolve()
+        }
+    }
+
+    private func resetZoomAndTorch() {
+        guard let device = currentDevice else { return }
+        do {
+            try device.lockForConfiguration()
+            defer { device.unlockForConfiguration() }
+            if device.hasTorch {
+                device.torchMode = .off
+            }
+            device.videoZoomFactor = max(device.activeVideoMinZoomFactor, 1.0)
+        } catch {
+            // Device may be busy; scanner restart resets state anyway.
+        }
+    }
+
+    @objc public func setZoom(_ call: CAPPluginCall) {
+        let ratio = call.getFloat("ratio", 1.0)
+        guard let device = currentDevice else {
+            call.reject("Scanner is not active")
+            return
+        }
+        let clamped = max(1.0, min(5.0, ratio))
+        DispatchQueue.main.async {
+            do {
+                try device.lockForConfiguration()
+                defer { device.unlockForConfiguration() }
+                let maxZoom = min(device.activeVideoMaxZoomFactor, 5.0)
+                let target = min(max(clamped, device.activeVideoMinZoomFactor), max(maxZoom, device.activeVideoMinZoomFactor))
+                device.videoZoomFactor = target
+                call.resolve(["zoom": Double(clamped)])
+            } catch {
+                call.reject("Zoom rejected by camera: \(error.localizedDescription)")
+            }
+        }
+    }
+
+    @objc public func focusPoint(_ call: CAPPluginCall) {
+        guard let device = currentDevice, let x = call.getDouble("x"), let y = call.getDouble("y") else {
+            call.reject("Scanner is not active or focus point missing")
+            return
+        }
+        let point = CGPoint(x: CGFloat(min(max(x, 0.0), 1.0)), y: CGFloat(min(max(y, 0.0), 1.0)))
+        DispatchQueue.main.async {
+            do {
+                try device.lockForConfiguration()
+                defer { device.unlockForConfiguration() }
+                if device.isFocusPointOfInterestSupported {
+                    device.focusPointOfInterest = point
+                    device.focusMode = .autoFocus
+                }
+                if device.isExposurePointOfInterestSupported {
+                    device.exposurePointOfInterest = point
+                    device.exposureMode = .autoExpose
+                }
+            } catch {
+                // Tap-to-focus is best-effort; continuous autofocus covers it.
+            }
+            call.resolve()
+        }
+    }
+
+    private func emit(payload: String, symbology: VNBarcodeSymbology) {
+        let now = Date()
+        if payload == lastPayload && now.timeIntervalSince(lastEmitDate) < 0.5 {
+            return
+        }
+        lastPayload = payload
+        lastEmitDate = now
+        notifyListeners("barcodeScanned", data: [
+            "value": payload,
+            "format": formatCode(for: symbology),
+        ])
+    }
+
+    private func formatCode(for symbology: VNBarcodeSymbology) -> Int {
+        // ML Kit numeric format codes, matching the Android plugin payloads.
+        if symbology == .qr { return 256 }
+        if symbology == .ean13 { return 32 }
+        if symbology == .ean8 { return 64 }
+        if symbology == .code128 { return 2048 }
+        if symbology == .upca { return 512 }
+        if symbology == .upce { return 1024 }
+        return 0
+    }
+
+    private func imageOrientation() -> CGImagePropertyOrientation {
+        switch UIDevice.current.orientation {
+        case .landscapeLeft: return .right
+        case .landscapeRight: return .left
+        case .portraitUpsideDown: return .down
+        default: return .up
+        }
+    }
+}
+
+extension BarcodeScannerPlugin: AVCaptureVideoDataOutputSampleBufferDelegate {
+    public func captureOutput(_ output: AVCaptureOutput, didOutput sampleBuffer: CMSampleBuffer, from connection: AVCaptureConnection) {
+        guard isScanning, !isDetecting, let pixelBuffer = CMSampleBufferGetImageBuffer(sampleBuffer) else { return }
+        isDetecting = true
+        defer { isDetecting = false }
+
+        let request = VNDetectBarcodesRequest { [weak self] request, _ in
+            guard let strongSelf = self else { return }
+            guard let results = request.results as? [VNBarcodeObservation] else { return }
+            for observation in results {
+                if let payload = observation.payloadStringValue, !payload.isEmpty {
+                    strongSelf.emit(payload: payload, symbology: observation.symbology)
+                    break
+                }
+            }
+        }
+        request.symbologies = [.qr, .ean13, .ean8, .code128, .upce, .upca]
+
+        let handler = VNImageRequestHandler(cvPixelBuffer: pixelBuffer, orientation: imageOrientation(), options: [:])
+        try? handler.perform([request])
+    }
+}
+
+/// Native torch control for iOS, mirroring the Android `TorchPlugin`
+/// contract (`enable` / `disable` / `toggle` / `isAvailable`).
+/// When the barcode scanner session is active it drives the torch through
+/// that session's device; otherwise it configures the back device directly.
+@objc(TorchPlugin)
+public class TorchPlugin: CAPPlugin, CAPBridgedPlugin {
+    public let identifier = "TorchPlugin"
+    public let jsName = "Torch"
+    public let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "isAvailable", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "enable", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "disable", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "toggle", returnType: CAPPluginReturnPromise),
+    ]
+
+    private var isTorchOn = false
+
+    private func backDevice() -> AVCaptureDevice? {
+        BarcodeScannerPlugin.activeDevice ?? AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: .back)
+    }
+
+    private func setTorch(_ on: Bool) -> Bool {
+        guard let device = backDevice(), device.hasTorch else {
+            isTorchOn = false
+            return false
+        }
+        do {
+            try device.lockForConfiguration()
+            defer { device.unlockForConfiguration() }
+            device.torchMode = on ? .on : .off
+            isTorchOn = on
+            return on
+        } catch {
+            isTorchOn = false
+            return false
+        }
+    }
+
+    @objc public func isAvailable(_ call: CAPPluginCall) {
+        call.resolve(["available": backDevice()?.hasTorch ?? false])
+    }
+
+    @objc public func enable(_ call: CAPPluginCall) {
+        call.resolve(["on": setTorch(true)])
+    }
+
+    @objc public func disable(_ call: CAPPluginCall) {
+        call.resolve(["on": setTorch(false)])
+    }
+
+    @objc public func toggle(_ call: CAPPluginCall) {
+        call.resolve(["on": setTorch(!isTorchOn)])
+    }
+}
