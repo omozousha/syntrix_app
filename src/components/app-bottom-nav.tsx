@@ -1,6 +1,7 @@
 import { motion } from 'motion/react';
 import { Briefcase, LayoutDashboard, Scan } from 'lucide-react';
 import { useLocale } from '../lib/locale';
+import { isIOS } from '../lib/platform';
 import { triggerHapticFeedback } from '../lib/validator-app';
 import { NavItem } from './nav-item';
 
@@ -15,13 +16,24 @@ export function AppBottomNav({ activeTab, onOpenAssets, onOpenHome, onScan }: Ap
   const { t } = useLocale();
 
   return (
-    <nav className="app-fixed-bottom fixed left-1/2 z-50 w-[min(calc(100%-1.5rem),28rem)] -translate-x-1/2">
+    <nav
+      className={
+        isIOS
+          ? 'fixed inset-x-0 bottom-0 z-50'
+          : 'app-fixed-bottom fixed left-1/2 z-50 w-[min(calc(100%-1.5rem),28rem)] -translate-x-1/2'
+      }
+    >
       {/* Outer Floating Dock */}
       <motion.div
         initial={{ y: 80 }}
         animate={{ y: 0 }}
         transition={{ type: 'spring', damping: 25, stiffness: 350 }}
-        className="app-surface gpu-layer relative flex h-16 items-center justify-between overflow-visible rounded-[var(--app-radius-card)] border border-border/60 px-6 shadow-xl"
+        className={
+          isIOS
+            ? 'app-surface gpu-layer relative flex min-h-16 items-center justify-between overflow-visible rounded-t-[1.5rem] border-x-0 border-b-0 border-t border-border/60 bg-card/85 px-6 backdrop-blur-xl'
+            : 'app-surface gpu-layer relative flex h-16 items-center justify-between overflow-visible rounded-[var(--app-radius-card)] border border-border/60 px-6 shadow-xl'
+        }
+        style={isIOS ? { paddingBottom: 'env(safe-area-inset-bottom)' } : undefined}
       >
         {/* Left Tab: Dashboard */}
         <NavItem

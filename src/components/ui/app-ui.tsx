@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode } from 'react';
 import { motion } from 'motion/react';
-import { ArrowLeft, X } from 'lucide-react';
+import { ArrowLeft, ChevronLeft, X } from 'lucide-react';
+import { isIOS } from '../../lib/platform';
 import { useLocale } from '../../lib/locale';
 
 type Tone = 'primary' | 'secondary' | 'danger' | 'ghost';
@@ -164,7 +165,7 @@ export function SecondaryScreenHeader({
         className="app-back-button h-11 w-11 shrink-0 rounded-[var(--app-radius-control)] p-0"
         aria-label={t('regionMismatch.back')}
       >
-        <ArrowLeft className="h-4 w-4" />
+        {isIOS ? <ChevronLeft className="h-5 w-5" /> : <ArrowLeft className="h-4 w-4" />}
       </AppButton>
       <div className="min-w-0">
         {eyebrow ? <p className="app-label">{eyebrow}</p> : null}

@@ -1,4 +1,5 @@
-import { ArrowLeft, MapPin, ShieldAlert } from 'lucide-react';
+import { ArrowLeft, ChevronLeft, MapPin, ShieldAlert } from 'lucide-react';
+import { isIOS } from '../lib/platform';
 import { motion } from 'motion/react';
 import type { DeviceItem } from '../services/api';
 import { useLocale } from '../lib/locale';
@@ -58,7 +59,7 @@ export function RegionMismatchScreen({ device, deviceRegionName, validatorRegion
         </div>
 
         <AppButton type="button" onClick={onBack} fullWidth className="py-3.5">
-          <ArrowLeft className="h-4 w-4" />
+          {isIOS ? <ChevronLeft className="h-5 w-5" /> : <ArrowLeft className="h-4 w-4" />}
           {t('regionMismatch.back')}
         </AppButton>
 

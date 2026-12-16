@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
-import { ArrowLeft, ClipboardCheck, History, Search } from 'lucide-react';
+import { ArrowLeft, ChevronLeft, ClipboardCheck, History, Search } from 'lucide-react';
+import { isIOS } from '../lib/platform';
 import { motion } from 'motion/react';
 import type { DeviceItem, ValidatorValidationHistoryItem, ValidatorValidationHistoryPayload } from '../services/api';
 import { formatRelativeDate, getDeviceName, getDeviceSerial, toBadgeStatus } from '../lib/validator-app';
@@ -87,7 +88,7 @@ export function ValidationHistoryView({ history, isLoading = false, onBack, onOp
           className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--app-radius-control)] border border-border/60 bg-muted/20 text-foreground hover:bg-muted/40 active:scale-[0.96] transition-[color,background-color,border-color,box-shadow,transform]"
           aria-label={t('regionMismatch.back')}
         >
-          <ArrowLeft className="h-4 w-4" />
+          {isIOS ? <ChevronLeft className="h-5 w-5" /> : <ArrowLeft className="h-4 w-4" />}
         </button>
         <div className="min-w-0">
           <p className="app-label">{t('dashboard.mySubmissions')}</p>

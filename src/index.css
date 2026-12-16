@@ -395,6 +395,32 @@
     }
   }
 
+  /* Platform-adaptive chrome (data-platform set from Capacitor.getPlatform()
+     in main.tsx). Android WebViews get contained overscroll (no glow
+     chaining fight with pull-to-refresh); iOS switches follow UISwitch
+     geometry and the system green when on. */
+  [data-platform='android'] {
+    overscroll-behavior-y: contain;
+  }
+
+  [data-platform='ios'] label > span[aria-hidden='true'] {
+    height: 31px;
+    width: 51px;
+    border-color: transparent;
+  }
+
+  [data-platform='ios'] label > span[aria-hidden='true'] > span {
+    height: 27px;
+    width: 27px;
+    top: 2px;
+    left: 2px;
+  }
+
+  [data-platform='ios'] input:checked + span[aria-hidden='true'] {
+    background-color: #34c759;
+    border-color: transparent;
+  }
+
   body {
     @apply font-sans antialiased;
     margin: 0;

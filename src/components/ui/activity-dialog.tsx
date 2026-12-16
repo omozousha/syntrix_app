@@ -1,6 +1,7 @@
 import { AlertTriangle, CheckCircle2, Info, Loader2, X, XCircle } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useLocale } from '../../lib/locale';
+import { isIOS } from '../../lib/platform';
 import { AppButton, cx, useEscapeKey, useFocusTrap } from './app-ui';
 
 export type ActivityDialogTone = 'info' | 'success' | 'error' | 'warning' | 'loading';
@@ -87,9 +88,13 @@ export function ActivityDialog({
             animate={{ y: 0, scale: 1, opacity: 1 }}
             exit={{ y: 20, scale: 0.95, opacity: 0 }}
             transition={{ type: 'spring', damping: 25, stiffness: 350 }}
-            className="relative w-full max-w-sm rounded-[var(--app-radius-sheet)] border border-border/60 bg-card p-6 text-center shadow-2xl"
+            className={
+              isIOS
+                ? 'relative w-full max-w-[270px] rounded-[14px] border border-border/60 bg-card p-5 text-center shadow-2xl'
+                : 'relative w-full max-w-sm rounded-[var(--app-radius-sheet)] border border-border/60 bg-card p-6 text-center shadow-2xl'
+            }
           >
-            {canClose ? (
+            {canClose && !isIOS ? (
               <button
                 type="button"
                 onClick={onClose}
@@ -100,9 +105,11 @@ export function ActivityDialog({
               </button>
             ) : null}
 
-            <div className={cx('mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-[var(--app-radius-card)] border shadow-inner', config.iconClass)}>
-              <Icon className={cx('h-7 w-7', tone === 'loading' && 'animate-spin')} aria-hidden="true" />
-            </div>
+            {!isIOS || tone === 'loading' ? (
+              <div className={cx('mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-[var(--app-radius-card)] border shadow-inner', config.iconClass)}>
+                <Icon className={cx('h-7 w-7', tone === 'loading' && 'animate-spin')} aria-hidden="true" />
+              </div>
+            ) : null}
             <h3 id="activity-dialog-title" className={cx('text-lg font-bold tracking-tight', config.titleClass)}>
               {title}
             </h3>
@@ -113,9 +120,21 @@ export function ActivityDialog({
               </div>
             ) : null}
             {canClose ? (
-              <AppButton type="button" onClick={onClose} fullWidth className="mt-5 py-3 text-xs">
-                {confirmLabel}
-              </AppButton>
+              isIOS ? (
+                <div className="mt-4 flex flex-col divide-y divide-border/60 border-t border-border/60">
+                  <button
+                    type="button"
+                    onClick={onClose}
+                    className="py-3 text-[17px] font-semibold text-primary transition-colors active:bg-muted/40"
+                  >
+                    {confirmLabel}
+                  </button>
+                </div>
+              ) : (
+                <AppButton type="button" onClick={onClose} fullWidth className="mt-5 py-3 text-xs">
+                  {confirmLabel}
+                </AppButton>
+              )
             ) : null}
           </motion.div>
         </motion.div>
