@@ -980,12 +980,23 @@ const FiberValidationApp = () => {
     scanLookupInFlightRef.current = true;
     const lookupValues = extractDeviceLookupValues(result);
     const normalizedValues = lookupValues.map((value) => value.toLowerCase());
+    const scanStartedAt = Date.now();
     const matchesLookup = (device: DeviceItem) =>
       [device.id, device.device_id, device.device_code, device.device_name, device.inventory_id, device.serial_number]
         .filter(Boolean)
         .some((value) => normalizedValues.includes(String(value).toLowerCase()))
     setIsScannerOpen(false);
     setScanLoading(true);
+    // Keep the loading dialog perceptible for fast local lookups: without
+    // a minimum display time, true->false lands in the same tick for
+    // already-synced devices and the dialog never paints.
+    const finishScanLoading = async () => {
+      const elapsed = Date.now() - scanStartedAt;
+      if (elapsed < 900) {
+        await new Promise((resolve) => setTimeout(resolve, 900 - elapsed));
+      }
+      setScanLoading(false);
+    };
 
     try {
       if (accessToken) {
@@ -994,7 +1005,7 @@ const FiberValidationApp = () => {
           try {
             const response = await api.getDevice(accessToken, idCandidate);
             setOdpDevices((prev) => (prev.some((item) => item.id === response.data.id) ? prev.map((item) => (item.id === response.data.id ? response.data : item)) : [response.data, ...prev]));
-            setScanLoading(false);
+            await finishScanLoading();
             await openValidationFromQr(response.data);
             return;
           } catch (error) {
@@ -1008,7 +1019,7 @@ const FiberValidationApp = () => {
       const matchedDevice = scopedDevices.find(matchesLookup);
 
       if (matchedDevice) {
-        setScanLoading(false);
+        await finishScanLoading();
         await openValidationFromQr(matchedDevice);
         return;
       }
@@ -1023,7 +1034,7 @@ const FiberValidationApp = () => {
           validation_status: 'unvalidated',
           status: 'active',
         };
-        setScanLoading(false);
+        await finishScanLoading();
         await openValidationFromQr(offlineStub);
         return;
       }
@@ -1045,7 +1056,7 @@ const FiberValidationApp = () => {
             if (foundDevice) {
               setOdpDevices((prev) => (prev.some((item) => item.id === foundDevice.id) ? prev.map((item) => (item.id === foundDevice.id ? foundDevice : item)) : [foundDevice, ...prev]));
               setDevices((prev) => (prev.some((item) => item.id === foundDevice.id) ? prev.map((item) => (item.id === foundDevice.id ? foundDevice : item)) : [foundDevice, ...prev]));
-              setScanLoading(false);
+              await finishScanLoading();
               await openValidationFromQr(foundDevice);
               return;
             }
@@ -1061,7 +1072,7 @@ const FiberValidationApp = () => {
             const foundDevice = response.rows.find(matchesLookup);
             if (foundDevice) {
               setDevices((prev) => (prev.some((item) => item.id === foundDevice.id) ? prev.map((item) => (item.id === foundDevice.id ? foundDevice : item)) : [foundDevice, ...prev]));
-              setScanLoading(false);
+              await finishScanLoading();
               await openValidationFromQr(foundDevice);
               return;
             }
