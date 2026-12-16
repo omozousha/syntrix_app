@@ -27,9 +27,10 @@ import { ActivityDialog } from './components/ui/activity-dialog';
 import { useEscapeKey, useFocusTrap } from './components/ui/app-ui';
 import { AppToast, type AppToastTone } from './components/ui/app-toast';
 import { type AppLocale, isAppLocale, LocaleProvider, translate } from './lib/locale';
+import { isIOS } from './lib/platform';
 import { scrollToScreenTop } from './lib/scroll';
 import { ensureDndBypassNotificationChannel } from './lib/notification-policy';
-import { setupPushNotifications, unregisterPushNotifications } from './lib/push-notification-client';
+import { presentLocalNotification, setupPushNotifications, unregisterPushNotifications } from './lib/push-notification-client';
 import { isValidationQueueStatus } from './lib/validation-priority';
 import { Network as CapNetwork } from '@capacitor/network';
 import { countOfflineValidationItems, flushOfflineValidationQueue } from './lib/offline-storage';
@@ -596,6 +597,10 @@ const FiberValidationApp = () => {
     enabled: Boolean(accessToken && currentUser),
     queryFn: async () => api.listNotifications(accessToken!, 10),
     staleTime: 30 * 1000,
+    // iOS stopgap while APNs is unavailable (free provisioning has no
+    // aps-environment entitlement): poll the inbox so new items can be
+    // mirrored as local banners while the app is in the foreground.
+    refetchInterval: isIOS ? 30 * 1000 : false,
   });
   const validationHistoryQuery = useQuery({
     queryKey: ['my-validation-history', accessToken, currentUser?.id],
@@ -603,6 +608,38 @@ const FiberValidationApp = () => {
     queryFn: async () => api.listMyValidationHistory(accessToken!, { page: 1, limit: 50 }),
     staleTime: 60 * 1000,
   });
+
+  const seenInboxIdsRef = useRef<Set<string> | null>(null);
+  const seenInboxUserRef = useRef<string | null>(null);
+
+  // iOS stopgap while APNs is unavailable (free provisioning has no
+  // aps-environment entitlement and the backend sender is FCM-only):
+  // mirror newly arrived inbox items as local banners while the app is
+  // in the foreground. Remote push still requires the paid program.
+  useEffect(() => {
+    if (!isIOS || !currentUser) return;
+    const items = notificationInboxQuery.data?.data?.items || [];
+    if (seenInboxUserRef.current !== currentUser.id) {
+      seenInboxUserRef.current = currentUser.id;
+      seenInboxIdsRef.current = null;
+    }
+    const seen = seenInboxIdsRef.current;
+    if (!seen) {
+      seenInboxIdsRef.current = new Set(items.map((item) => item.id));
+      return;
+    }
+    const fresh = items.filter((item) => !item.read_at && !seen.has(item.id));
+    items.forEach((item) => seen.add(item.id));
+    if (seen.size > 100) {
+      seenInboxIdsRef.current = new Set([...seen].slice(-50));
+    }
+    const latest = fresh[fresh.length - 1];
+    if (latest) {
+      void presentLocalNotification(latest.title || 'Syntrix-One', latest.body || '', {
+        notification_id: latest.id,
+      });
+    }
+  }, [currentUser, notificationInboxQuery.data]);
 
   const regionDisplayName = useMemo(() => {
     const regions = (validatorScopeQuery.data?.regions || []) as RegionItem[];

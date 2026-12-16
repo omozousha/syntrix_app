@@ -37,6 +37,10 @@ async function showForegroundStatusNotification(notification: PushNotificationSc
   }).catch(() => undefined);
 }
 
+export async function presentLocalNotification(title: string, body: string, data: Record<string, string> = {}) {
+  await showForegroundStatusNotification({ id: data.notification_id ?? 'local', title, body, data });
+}
+
 async function dismissLocalNotification(action: LocalNotificationActionPerformed) {
   if (action.actionId !== DISMISS_ACTION_ID) return;
   const id = action.notification?.id;
