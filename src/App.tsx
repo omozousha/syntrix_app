@@ -8,7 +8,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ApiError, api, type DeviceItem, type PopItem, type RegionItem, type SyntrixUser, type UserNotificationItem, type ValidatorValidationHistoryItem } from './services/api';
 import { App as CapacitorApp } from '@capacitor/app';
 import { Preferences } from '@capacitor/preferences';
-import { AlertTriangle, RefreshCw } from 'lucide-react';
+import { AlertTriangle, Loader2, RefreshCw } from 'lucide-react';
 import { MotionConfig, motion, AnimatePresence } from 'motion/react';
 import { AssetBrowserView } from './components/asset-browser-view';
 import { AppBottomNav } from './components/app-bottom-nav';
@@ -1042,8 +1042,8 @@ const FiberValidationApp = () => {
           try {
             const response = await api.getDevice(accessToken, idCandidate);
             setOdpDevices((prev) => (prev.some((item) => item.id === response.data.id) ? prev.map((item) => (item.id === response.data.id ? response.data : item)) : [response.data, ...prev]));
-            await finishScanLoading();
             await openValidationFromQr(response.data);
+            await finishScanLoading();
             return;
           } catch (error) {
             console.warn('QR device lookup failed:', error);
@@ -1056,8 +1056,8 @@ const FiberValidationApp = () => {
       const matchedDevice = scopedDevices.find(matchesLookup);
 
       if (matchedDevice) {
-        await finishScanLoading();
         await openValidationFromQr(matchedDevice);
+        await finishScanLoading();
         return;
       }
 
@@ -1071,8 +1071,8 @@ const FiberValidationApp = () => {
           validation_status: 'unvalidated',
           status: 'active',
         };
-        await finishScanLoading();
         await openValidationFromQr(offlineStub);
+        await finishScanLoading();
         return;
       }
 
@@ -1093,8 +1093,8 @@ const FiberValidationApp = () => {
             if (foundDevice) {
               setOdpDevices((prev) => (prev.some((item) => item.id === foundDevice.id) ? prev.map((item) => (item.id === foundDevice.id ? foundDevice : item)) : [foundDevice, ...prev]));
               setDevices((prev) => (prev.some((item) => item.id === foundDevice.id) ? prev.map((item) => (item.id === foundDevice.id ? foundDevice : item)) : [foundDevice, ...prev]));
-              await finishScanLoading();
               await openValidationFromQr(foundDevice);
+              await finishScanLoading();
               return;
             }
           } catch (error) {
@@ -1109,8 +1109,8 @@ const FiberValidationApp = () => {
             const foundDevice = response.rows.find(matchesLookup);
             if (foundDevice) {
               setDevices((prev) => (prev.some((item) => item.id === foundDevice.id) ? prev.map((item) => (item.id === foundDevice.id ? foundDevice : item)) : [foundDevice, ...prev]));
-              await finishScanLoading();
               await openValidationFromQr(foundDevice);
+              await finishScanLoading();
               return;
             }
           } catch (error) {
@@ -1734,7 +1734,7 @@ const FiberValidationApp = () => {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[170] flex items-center justify-center bg-slate-950/30 px-6 backdrop-blur-sm"
+            className="fixed inset-0 z-[170] flex items-center justify-center bg-slate-950/60 px-6 backdrop-blur-sm"
             aria-live="polite"
             aria-busy="true"
           >
@@ -1745,11 +1745,13 @@ const FiberValidationApp = () => {
               transition={{ type: 'spring', damping: 24, stiffness: 260 }}
               className="w-full max-w-sm"
             >
-              <AppLoader
-                variant="card"
-                label={translate(locale, 'qr.loadingData')}
-                description={translate(locale, 'qr.loadingDataDescription')}
-              />
+              <div className="flex flex-col items-center gap-3 rounded-[var(--app-radius-sheet)] border border-border/60 bg-card p-6 text-center shadow-2xl">
+                <Loader2 className="h-9 w-9 animate-spin text-primary" aria-hidden="true" />
+                <div>
+                  <p className="text-sm font-bold text-foreground">{translate(locale, 'qr.loadingData')}</p>
+                  <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{translate(locale, 'qr.loadingDataDescription')}</p>
+                </div>
+              </div>
             </motion.div>
           </motion.div>
         ) : null}
