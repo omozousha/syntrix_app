@@ -71,9 +71,9 @@ public class BarcodeScannerPlugin: CAPPlugin, CAPBridgedPlugin {
         case .authorized:
             startSession(call)
         case .notDetermined:
-            AVCaptureDevice.requestAccess(for: .video) { granted in
-                DispatchQueue.main.async { [weak self] in
-                    guard let strongSelf = self else { return }
+            AVCaptureDevice.requestAccess(for: .video) { [weak self] granted in
+                guard let strongSelf = self else { return }
+                DispatchQueue.main.async {
                     if granted {
                         strongSelf.startSession(call)
                     } else {
@@ -198,7 +198,7 @@ public class BarcodeScannerPlugin: CAPPlugin, CAPBridgedPlugin {
             if device.hasTorch {
                 device.torchMode = .off
             }
-            device.videoZoomFactor = max(device.activeVideoMinZoomFactor, 1.0)
+            device.videoZoomFactor = device.minAvailableVideoZoomFactor
         } catch {
             // Device may be busy; scanner restart resets state anyway.
         }
@@ -215,8 +215,9 @@ public class BarcodeScannerPlugin: CAPPlugin, CAPBridgedPlugin {
             do {
                 try device.lockForConfiguration()
                 defer { device.unlockForConfiguration() }
-                let maxZoom = min(device.activeVideoMaxZoomFactor, 5.0)
-                let target = min(max(clamped, device.activeVideoMinZoomFactor), max(maxZoom, device.activeVideoMinZoomFactor))
+                let minZoom = device.minAvailableVideoZoomFactor
+                let maxZoom = min(device.maxAvailableVideoZoomFactor, 5.0)
+                let target = min(max(CGFloat(clamped), minZoom), max(maxZoom, minZoom))
                 device.videoZoomFactor = target
                 call.resolve(["zoom": Double(clamped)])
             } catch {
@@ -269,7 +270,7 @@ public class BarcodeScannerPlugin: CAPPlugin, CAPBridgedPlugin {
         if symbology == .ean13 { return 32 }
         if symbology == .ean8 { return 64 }
         if symbology == .code128 { return 2048 }
-        if symbology == .upca { return 512 }
+        // iOS 27 Vision removed .upca; UPC-A codes report as .ean13.
         if symbology == .upce { return 1024 }
         return 0
     }
@@ -300,7 +301,7 @@ extension BarcodeScannerPlugin: AVCaptureVideoDataOutputSampleBufferDelegate {
                 }
             }
         }
-        request.symbologies = [.qr, .ean13, .ean8, .code128, .upce, .upca]
+        request.symbologies = [.qr, .ean13, .ean8, .code128, .upce]
 
         let handler = VNImageRequestHandler(cvPixelBuffer: pixelBuffer, orientation: imageOrientation(), options: [:])
         try? handler.perform([request])
