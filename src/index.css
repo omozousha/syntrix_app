@@ -151,6 +151,14 @@
     bottom: calc(var(--safe-area-bottom) + 0.75rem);
   }
 
+  /* Secondary screens render without AppTopBar, so their sticky header
+     must clear the status bar / Dynamic Island itself (WCAG 2.4.11:
+     focused or labelled content must not sit obscured under chrome). */
+  .app-secondary-header {
+    top: var(--safe-area-top);
+    margin-top: var(--safe-area-top);
+  }
+
   .gpu-layer {
     transform: translate3d(0, 0, 0);
     backface-visibility: hidden;

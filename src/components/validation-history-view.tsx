@@ -81,7 +81,7 @@ export function ValidationHistoryView({ history, isLoading = false, onBack, onOp
       transition={{ duration: 0.15, ease: 'easeOut' }}
       className="app-page-x app-page-bottom flex-1 space-y-5"
     >
-      <section className="app-surface flex items-center gap-3.5 p-3 rounded-[var(--app-radius-card)]">
+      <section className="app-surface mt-[var(--safe-area-top)] flex items-center gap-3.5 p-3 rounded-[var(--app-radius-card)]">
         <button
           type="button"
           onClick={onBack}
