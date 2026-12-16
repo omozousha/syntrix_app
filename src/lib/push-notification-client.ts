@@ -110,7 +110,7 @@ export async function setupPushNotifications(accessToken: string, handlers: Push
       localStorage.setItem(PUSH_TOKEN_KEY, token.value);
       await api.registerPushToken(accessToken, {
         token: token.value,
-        platform: 'android',
+        platform: Capacitor.getPlatform() === 'ios' ? 'ios' : 'android',
         device_id: deviceId,
         app_version: appVersion,
       }).catch((error) => {
