@@ -5,6 +5,8 @@ import { Bell, Database, Moon, Shield, Smartphone, Sun } from 'lucide-react';
 import { motion } from 'motion/react';
 import { type AppLocale, type LocaleKey, useLocale } from '../lib/locale';
 import { ensureDndBypassNotificationChannel, getNotificationPolicyStatus, openNotificationPolicySettings } from '../lib/notification-policy';
+import { LocalNotifications } from '@capacitor/local-notifications';
+import { presentLocalNotification } from '../lib/push-notification-client';
 import { triggerHapticFeedback } from '../lib/validator-app';
 import type { ThemeMode } from '../App';
 import { ActivityDialog, type ActivityDialogTone } from './ui/activity-dialog';
@@ -183,6 +185,31 @@ export function SettingsView({ locale, themeMode, onBack, onLocaleChange, onThem
           className="mt-4 w-full rounded-[var(--app-radius-control)] bg-primary py-3 text-sm font-semibold text-primary-foreground shadow-lg shadow-primary/20 transition-[background-color,transform] active:scale-[0.96] focus-visible:ring-2 focus-visible:ring-ring"
         >
           {t('settings.openDndAccess')}
+        </button>
+        <button
+          type="button"
+          onClick={async () => {
+            const permission = await LocalNotifications.requestPermissions().catch(() => null);
+            if (permission?.receive !== 'granted') {
+              setDialog({
+                open: true,
+                tone: 'warning',
+                title: t('settings.testNotification'),
+                description: t('settings.testNotificationDenied'),
+              });
+              return;
+            }
+            await presentLocalNotification(t('settings.testNotification'), t('settings.testNotificationBody'));
+            setDialog({
+              open: true,
+              tone: 'success',
+              title: t('settings.testNotification'),
+              description: t('settings.testNotificationBody'),
+            });
+          }}
+          className="mt-3 w-full rounded-[var(--app-radius-control)] border border-border/60 bg-muted/20 py-3 text-sm font-semibold text-foreground transition-[background-color,transform] active:scale-[0.96] focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          {t('settings.testNotification')}
         </button>
       </AppCard>
 

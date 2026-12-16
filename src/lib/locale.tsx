@@ -276,6 +276,9 @@ export type LocaleKey =
   | 'settings.dndBypassDescription'
   | 'settings.dndBypassRequired'
   | 'settings.dndBypassRequiredDescription'
+  | 'settings.testNotification'
+  | 'settings.testNotificationBody'
+  | 'settings.testNotificationDenied'
   | 'settings.darkDescription'
   | 'settings.lightDescription'
   | 'settings.manualOrSystem'
@@ -688,6 +691,9 @@ const dictionary: Record<AppLocale, Record<LocaleKey, string>> = {
     'settings.dndBypassDescription': 'Allow Syntrix-One to keep critical validation notifications visible during Do Not Disturb.',
     'settings.dndBypassRequired': 'Special access required',
     'settings.dndBypassRequiredDescription': 'Enable Do Not Disturb access for Syntrix-One, then return to Settings.',
+    'settings.testNotification': 'Send test notification',
+    'settings.testNotificationBody': 'Local notification pipeline is working on this device.',
+    'settings.testNotificationDenied': 'Notification permission is off. Enable notifications for Syntrix-One in system Settings, then try again.',
     'settings.darkDescription': 'Dark appearance',
     'settings.lightDescription': 'Light appearance',
     'settings.manualOrSystem': 'Choose a manual appearance or follow the system setting.',
@@ -1099,6 +1105,9 @@ const dictionary: Record<AppLocale, Record<LocaleKey, string>> = {
     'settings.dndBypassDescription': 'Izinkan Syntrix-One menjaga notifikasi validasi penting tetap terlihat saat Do Not Disturb aktif.',
     'settings.dndBypassRequired': 'Akses khusus diperlukan',
     'settings.dndBypassRequiredDescription': 'Aktifkan akses Do Not Disturb untuk Syntrix-One, lalu kembali ke Settings.',
+    'settings.testNotification': 'Kirim notifikasi uji',
+    'settings.testNotificationBody': 'Pipeline notifikasi lokal berfungsi di perangkat ini.',
+    'settings.testNotificationDenied': 'Izin notifikasi nonaktif. Aktifkan notifikasi Syntrix-One di Pengaturan sistem, lalu coba lagi.',
     'settings.darkDescription': 'Tampilan gelap',
     'settings.lightDescription': 'Tampilan terang',
     'settings.manualOrSystem': 'Pilih tampilan manual atau biarkan mengikuti pengaturan sistem.',

@@ -1491,7 +1491,6 @@ const FiberValidationApp = () => {
 
               <a href="#main-content" className="sr-only z-[300] rounded-[var(--app-radius-control)] bg-card px-4 py-2.5 text-sm font-semibold text-primary shadow-lg focus:not-sr-only focus:absolute focus:start-3 focus:top-[calc(var(--safe-area-top)+0.75rem)]">{translate(locale, 'app.skipToContent')}</a>
 
-              {activeTab === 'home' || activeTab === 'assets' ? (
               <AppTopBar
                 accessToken={accessToken}
                 currentUser={currentUser}
@@ -1517,7 +1516,6 @@ const FiberValidationApp = () => {
                 }}
                 onToggleProfile={() => setIsProfileOpen((value) => !value)}
               />
-              ) : null}
 
         {/* 3. Main Dashboard (Technical Overview) */}
         <AnimatePresence mode="wait">

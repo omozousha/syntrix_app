@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode } from 'react';
 import { motion } from 'motion/react';
-import { ArrowLeft, ChevronLeft, X } from 'lucide-react';
+import { ArrowLeft, X } from 'lucide-react';
 import { isIOS } from '../../lib/platform';
 import { useLocale } from '../../lib/locale';
 
@@ -157,16 +157,20 @@ export function SecondaryScreenHeader({
 }) {
   const { t } = useLocale();
   return (
-    <div className={cx('app-secondary-header sticky top-0 z-40 -mx-1 flex items-center gap-3 rounded-[var(--app-radius-card)] border border-border/60 bg-card/90 px-2 py-2.5 shadow-xs backdrop-blur-md', className)}>
-      <AppButton
-        type="button"
-        tone="ghost"
-        onClick={onBack}
-        className="app-back-button h-11 w-11 shrink-0 rounded-[var(--app-radius-control)] p-0"
-        aria-label={t('regionMismatch.back')}
-      >
-        {isIOS ? <ChevronLeft className="h-5 w-5" /> : <ArrowLeft className="h-4 w-4" />}
-      </AppButton>
+    <div className={cx('-mx-1 flex items-center gap-3 rounded-[var(--app-radius-card)] border border-border/60 bg-card/90 px-2 py-2.5 shadow-xs backdrop-blur-md', className)}>
+      {/* iOS relies on the standard edge-swipe back gesture (plus the
+          in-app gesture handler); Android keeps the visible back button. */}
+      {!isIOS ? (
+        <AppButton
+          type="button"
+          tone="ghost"
+          onClick={onBack}
+          className="app-back-button h-11 w-11 shrink-0 rounded-[var(--app-radius-control)] p-0"
+          aria-label={t('regionMismatch.back')}
+        >
+          <ArrowLeft className="h-4 w-4" />
+        </AppButton>
+      ) : null}
       <div className="min-w-0">
         {eyebrow ? <p className="app-label">{eyebrow}</p> : null}
         <h2 className="truncate text-base font-bold tracking-tight text-foreground">{title}</h2>
