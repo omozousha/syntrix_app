@@ -25,6 +25,10 @@ export function QRScanner({ onClose, onScan }: QRScannerProps) {
   const hasScannedRef = useRef(false);
   const isClosingRef = useRef(false);
   const webScannerRef = useRef<Html5Qrcode | null>(null);
+  const webTrackRef = useRef<MediaStreamTrack | null>(null);
+  const webZoomMaxRef = useRef(1);
+  const [webTorchSupported, setWebTorchSupported] = useState(false);
+  const [webZoomSupported, setWebZoomSupported] = useState(false);
 
   const [scannerStatus, setScannerStatus] = useState(t('qr.startingCamera'));
   const [scannerError, setScannerError] = useState('');
@@ -67,19 +71,38 @@ export function QRScanner({ onClose, onScan }: QRScannerProps) {
   }, []);
 
   const toggleTorch = useCallback(async () => {
-    if (!canUseNativeTorch()) return;
     const nextTorch = !torchOn;
     try {
-      await setNativeTorch(nextTorch);
+      if (canUseNativeTorch()) {
+        await setNativeTorch(nextTorch);
+      } else {
+        const track = webTrackRef.current;
+        if (!track) return;
+        await track.applyConstraints({
+          advanced: [{ torch: nextTorch } as unknown as MediaTrackConstraintSet],
+        });
+      }
       setTorchOn(nextTorch);
     } catch {
-      // Non-fatal.
+      // Non-fatal — torch constraint unsupported on this device/browser.
     }
   }, [torchOn]);
 
   const handleZoomChange = useCallback(async (value: number) => {
     setZoomValue(value);
-    await setNativeBarcodeZoom(value);
+    if (canUseNativeBarcodeScanner()) {
+      await setNativeBarcodeZoom(value);
+      return;
+    }
+    const track = webTrackRef.current;
+    if (!track) return;
+    try {
+      await track.applyConstraints({
+        advanced: [{ zoom: Math.min(value, webZoomMaxRef.current) } as unknown as MediaTrackConstraintSet],
+      });
+    } catch {
+      // Zoom constraint unsupported — slider becomes a no-op.
+    }
   }, []);
 
   // Ref mirrors: `onScan` (parent handler), `torchOn` (native torch state).
@@ -94,6 +117,10 @@ export function QRScanner({ onClose, onScan }: QRScannerProps) {
     const scanner = webScannerRef.current;
     if (!scanner) return;
     webScannerRef.current = null;
+    webTrackRef.current = null;
+    webZoomMaxRef.current = 1;
+    setWebTorchSupported(false);
+    setWebZoomSupported(false);
     try {
       await scanner.stop();
     } catch {
@@ -134,14 +161,36 @@ export function QRScanner({ onClose, onScan }: QRScannerProps) {
       await stopWebScanner();
       const scanner = new Html5Qrcode('qr-web-scanner');
       webScannerRef.current = scanner;
+      // No qrbox: decode the full frame. A fixed qrbox misaligns with
+      // the CSS-cropped preview and shrinks the effective decode area.
       await scanner.start(
-        { facingMode: 'environment' },
-        { fps: 10, qrbox: { width: 250, height: 250 } },
+        { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 } },
+        { fps: 15 },
         (decodedText) => handleScanned(decodedText),
         () => {
           // Per-frame decode misses are expected; ignore.
         },
       );
+      const video = document.querySelector<HTMLVideoElement>('#qr-web-scanner video');
+      const stream = video?.srcObject as MediaStream | null;
+      const track = stream?.getVideoTracks?.()[0] ?? null;
+      webTrackRef.current = track;
+      try {
+        const caps = (track?.getCapabilities?.() ?? scanner.getRunningTrackCapabilities()) as MediaTrackCapabilities & {
+          torch?: boolean;
+          zoom?: number;
+        };
+        setWebTorchSupported(caps.torch === true);
+        if (typeof caps.zoom === 'number' && caps.zoom > 1) {
+          webZoomMaxRef.current = caps.zoom;
+          setWebZoomSupported(true);
+        } else {
+          setWebZoomSupported(false);
+        }
+      } catch {
+        setWebTorchSupported(false);
+        setWebZoomSupported(false);
+      }
       setScannerStatus(t('qr.cameraActive'));
     } catch (error) {
       console.error('Failed to start web barcode scanner:', error);
@@ -255,14 +304,24 @@ export function QRScanner({ onClose, onScan }: QRScannerProps) {
       exit={{ opacity: 0 }}
       className="fixed inset-0 z-[100] flex flex-col bg-transparent"
     >
+      {/* Web-scanner host (iOS/browser fallback): full-screen video behind
+          the overlay, mirroring the Android native preview. Empty on Android. */}
+      <div
+        id="qr-web-scanner"
+        className="absolute inset-0 z-0 [&_video]:absolute [&_video]:inset-0 [&_video]:h-full [&_video]:w-full [&_video]:object-cover"
+      />
+
       {/* Top Header bar with status, torch toggle, and close */}
-      <div className="flex items-center justify-between px-5 py-6 bg-gradient-to-b from-slate-950/80 via-slate-950/40 to-transparent">
+      <div
+        className="relative z-10 flex items-center justify-between px-5 py-6 bg-gradient-to-b from-slate-950/80 via-slate-950/40 to-transparent"
+        style={{ paddingTop: 'max(1.5rem, env(safe-area-inset-top))' }}
+      >
         <div className="flex flex-col">
           <h2 className="text-lg font-bold tracking-tight text-white">{t('qr.scannerTitle')}</h2>
           <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-white/70">{scannerStatus}</p>
         </div>
         <div className="flex items-center gap-2">
-          {canUseNativeTorch() ? (
+          {canUseNativeTorch() || webTorchSupported ? (
             <button
               type="button"
               onClick={() => void toggleTorch()}
@@ -290,18 +349,12 @@ export function QRScanner({ onClose, onScan }: QRScannerProps) {
       {/* Main Reticle area — camera view is visible behind the transparent container.
           Landscape reserves the zoom panel's height so the decode window cannot
           grow underneath it; max-h-full then clamps the square to what is left. */}
-      <div className="relative flex flex-1 items-center justify-center landscape:pb-24">
+      <div className="relative z-10 flex flex-1 items-center justify-center landscape:pb-24">
         {/* Transparent decode window */}
         <div
           id="scanner-region"
           className="relative aspect-square h-full max-h-[320px] w-auto max-w-full overflow-hidden rounded-[2.5rem] border-2 border-primary shadow-[0_0_60px_rgba(106,92,210,0.35)]"
         >
-          {/* Web-scanner host (iOS/browser fallback): html5-qrcode injects
-              its <video> here. Empty — and invisible — on Android native. */}
-          <div
-            id="qr-web-scanner"
-            className="absolute inset-0 [&_video]:h-full [&_video]:w-full [&_video]:object-cover"
-          />
           {/* Framing marker tracks the decode window at every size (24px inset). */}
           <div className="pointer-events-none absolute inset-3 rounded-[2rem] border-2 border-dashed border-white/40" aria-hidden="true" />
           {/* Animated red laser scan line */}
@@ -342,15 +395,19 @@ export function QRScanner({ onClose, onScan }: QRScannerProps) {
             max={5}
             step={0.1}
             value={zoomValue}
+            disabled={!canUseNativeBarcodeScanner() && !webZoomSupported}
             onChange={(event) => void handleZoomChange(Number(event.target.value))}
             aria-label={t('qr.zoom')}
-            className="w-full accent-primary"
+            className="w-full accent-primary disabled:opacity-40"
           />
         </div>
       </div>
 
       {/* Bottom Footer bar */}
-      <div className="bg-gradient-to-t from-slate-950/90 via-slate-950/50 to-transparent px-5 pt-6 pb-16 text-center">
+      <div
+        className="relative z-10 bg-gradient-to-t from-slate-950/90 via-slate-950/50 to-transparent px-5 pt-6 pb-16 text-center"
+        style={{ paddingBottom: 'max(4rem, calc(env(safe-area-inset-bottom) + 2.5rem))' }}
+      >
         <button
           type="button"
           onClick={() => void scanFromPhoto()}
