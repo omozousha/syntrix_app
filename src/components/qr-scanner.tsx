@@ -163,10 +163,12 @@ export function QRScanner({ onClose, onScan }: QRScannerProps) {
       setTorchOn(false);
     }
 
+    // Notify the parent immediately so its loading dialog starts at
+    // decode time instead of after the native stop completes; the
+    // parent closes this scanner as part of handling the result.
+    void onScanRef.current(value);
+
     void Promise.allSettled([stopNativeBarcodeScan(), stopWebScanner()]).finally(() => {
-      requestAnimationFrame(() => {
-        void onScanRef.current(value);
-      });
       onCloseRef.current();
     });
   }, [stopWebScanner, t]);

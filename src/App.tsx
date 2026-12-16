@@ -1029,8 +1029,8 @@ const FiberValidationApp = () => {
     // already-synced devices and the dialog never paints.
     const finishScanLoading = async () => {
       const elapsed = Date.now() - scanStartedAt;
-      if (elapsed < 900) {
-        await new Promise((resolve) => setTimeout(resolve, 900 - elapsed));
+      if (elapsed < 1400) {
+        await new Promise((resolve) => setTimeout(resolve, 1400 - elapsed));
       }
       setScanLoading(false);
     };
@@ -1728,7 +1728,7 @@ const FiberValidationApp = () => {
         </div>
       ) : null}
       <AnimatePresence>
-        {scanLoading && currentView !== 'validation' ? (
+        {scanLoading ? (
           <motion.div
             key="scan-loading-overlay"
             initial={{ opacity: 0 }}
