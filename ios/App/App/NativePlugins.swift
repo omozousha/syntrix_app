@@ -28,6 +28,12 @@ public class BarcodeScannerPlugin: CAPPlugin, CAPBridgedPlugin {
     /// Device owned by the running scan session, shared with TorchPlugin.
     static weak var activeDevice: AVCaptureDevice?
 
+    /// Serial queue for every session lifecycle operation (start, stop,
+    /// zoom, focus, reset). AVCaptureSession aborts when start/stop race
+    /// from concurrent queues — e.g. a double stopScan from the explicit
+    /// close path plus the unmount cleanup.
+    static let sessionQueue = DispatchQueue(label: "io.syntrixone.barcode.session", qos: .userInitiated)
+
     private let session = AVCaptureSession()
     private let videoQueue = DispatchQueue(label: "io.syntrixone.barcode.video")
     private let videoOutput = AVCaptureVideoDataOutput()
@@ -77,7 +83,7 @@ public class BarcodeScannerPlugin: CAPPlugin, CAPBridgedPlugin {
                 strongSelf.attachPreview()
                 BarcodeScannerPlugin.activeDevice = strongSelf.currentDevice
                 strongSelf.isScanning = true
-                DispatchQueue.global(qos: .userInitiated).async {
+                BarcodeScannerPlugin.sessionQueue.async {
                     strongSelf.session.startRunning()
                     let running = strongSelf.session.isRunning
                     if !running {
@@ -179,6 +185,10 @@ public class BarcodeScannerPlugin: CAPPlugin, CAPBridgedPlugin {
                 call.resolve()
                 return
             }
+            guard strongSelf.isScanning else {
+                call.resolve()
+                return
+            }
             let device = strongSelf.currentDevice
             strongSelf.isScanning = false
             if BarcodeScannerPlugin.activeDevice === device {
@@ -188,7 +198,7 @@ public class BarcodeScannerPlugin: CAPPlugin, CAPBridgedPlugin {
             strongSelf.detachPreview()
             // Device reconfiguration and session stop stay off the main
             // thread so the close button never hangs on lockForConfiguration.
-            DispatchQueue.global(qos: .userInitiated).async {
+            BarcodeScannerPlugin.sessionQueue.async {
                 if let device = device {
                     strongSelf.resetZoomAndTorch(device: device)
                 }
@@ -218,7 +228,7 @@ public class BarcodeScannerPlugin: CAPPlugin, CAPBridgedPlugin {
             return
         }
         let clamped = max(1.0, min(5.0, ratio))
-        DispatchQueue.global(qos: .userInitiated).async {
+        BarcodeScannerPlugin.sessionQueue.async {
             do {
                 try device.lockForConfiguration()
                 defer { device.unlockForConfiguration() }
@@ -243,7 +253,7 @@ public class BarcodeScannerPlugin: CAPPlugin, CAPBridgedPlugin {
             return
         }
         let point = CGPoint(x: CGFloat(min(max(x, 0.0), 1.0)), y: CGFloat(min(max(y, 0.0), 1.0)))
-        DispatchQueue.global(qos: .userInitiated).async {
+        BarcodeScannerPlugin.sessionQueue.async {
             do {
                 try device.lockForConfiguration()
                 defer { device.unlockForConfiguration() }
@@ -337,7 +347,6 @@ public class TorchPlugin: CAPPlugin, CAPBridgedPlugin {
     ]
 
     private var isTorchOn = false
-    private let torchQueue = DispatchQueue(label: "io.syntrixone.torch", qos: .userInitiated)
 
     private func backDevice() -> AVCaptureDevice? {
         BarcodeScannerPlugin.activeDevice ?? AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: .back)
@@ -367,7 +376,7 @@ public class TorchPlugin: CAPPlugin, CAPBridgedPlugin {
     // Device reconfiguration stays off the main thread: locking the
     // capture device while a session is starting can block the caller.
     @objc public func enable(_ call: CAPPluginCall) {
-        torchQueue.async { [weak self] in
+        BarcodeScannerPlugin.sessionQueue.async { [weak self] in
             guard let strongSelf = self else { return }
             let on = strongSelf.setTorch(true)
             DispatchQueue.main.async { call.resolve(["on": on]) }
@@ -375,7 +384,7 @@ public class TorchPlugin: CAPPlugin, CAPBridgedPlugin {
     }
 
     @objc public func disable(_ call: CAPPluginCall) {
-        torchQueue.async { [weak self] in
+        BarcodeScannerPlugin.sessionQueue.async { [weak self] in
             guard let strongSelf = self else { return }
             let on = strongSelf.setTorch(false)
             DispatchQueue.main.async { call.resolve(["on": on]) }
@@ -383,7 +392,7 @@ public class TorchPlugin: CAPPlugin, CAPBridgedPlugin {
     }
 
     @objc public func toggle(_ call: CAPPluginCall) {
-        torchQueue.async { [weak self] in
+        BarcodeScannerPlugin.sessionQueue.async { [weak self] in
             guard let strongSelf = self else { return }
             let on = strongSelf.setTorch(!strongSelf.isTorchOn)
             DispatchQueue.main.async { call.resolve(["on": on]) }

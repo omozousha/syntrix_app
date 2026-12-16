@@ -54,13 +54,25 @@ export async function startNativeBarcodeScan() {
   await BarcodeScanner.startScan();
 }
 
+let stopScanInFlight: Promise<void> | null = null;
+
 /** Stop the native scanner and release the camera. Idempotent. */
 export async function stopNativeBarcodeScan() {
   if (!canUseNativeBarcodeScanner()) return;
+  // Close paths race (explicit close + unmount cleanup) and concurrent
+  // iOS stopRunning calls abort the capture session, so share one call.
+  if (stopScanInFlight) return stopScanInFlight;
+  stopScanInFlight = (async () => {
+    try {
+      await BarcodeScanner.stopScan();
+    } catch {
+      // Scanner may already be released; ignore.
+    }
+  })();
   try {
-    await BarcodeScanner.stopScan();
-  } catch {
-    // Scanner may already be released; ignore.
+    await stopScanInFlight;
+  } finally {
+    stopScanInFlight = null;
   }
 }
 
