@@ -375,6 +375,11 @@
     outline: none;
   }
 
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+
   /* Forced-colors mode strips box-shadow rings; keep a system-color focus
      indicator on every interactive element instead. */
   @media (forced-colors: active) {

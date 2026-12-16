@@ -251,6 +251,9 @@ export type LocaleKey =
   | 'qr.startingCamera'
   | 'qr.scanRegisteredDevice'
   | 'qr.zoom'
+  | 'gesture.pullToRefresh'
+  | 'gesture.releaseToRefresh'
+  | 'gesture.refreshing'
   | 'regionMismatch.back'
   | 'regionMismatch.description'
   | 'regionMismatch.deviceRegion'
@@ -660,6 +663,9 @@ const dictionary: Record<AppLocale, Record<LocaleKey, string>> = {
     'qr.startingCamera': 'Preparing camera...',
     'qr.scanRegisteredDevice': 'Scan a registered device QR containing ID, inventory, name, or serial.',
     'qr.zoom': 'Zoom for small QR',
+    'gesture.pullToRefresh': 'Pull to refresh',
+    'gesture.releaseToRefresh': 'Release to refresh',
+    'gesture.refreshing': 'Refreshing',
     'regionMismatch.back': 'Back to Dashboard',
     'regionMismatch.description': 'This QR belongs to another region. Validation can only continue within your validator scope.',
     'regionMismatch.deviceRegion': 'Device Region',
@@ -1068,6 +1074,9 @@ const dictionary: Record<AppLocale, Record<LocaleKey, string>> = {
     'qr.startingCamera': 'Menyiapkan kamera...',
     'qr.scanRegisteredDevice': 'Scan QR perangkat terdaftar yang berisi ID, inventaris, nama, atau serial.',
     'qr.zoom': 'Zoom untuk QR kecil',
+    'gesture.pullToRefresh': 'Tarik untuk menyegarkan',
+    'gesture.releaseToRefresh': 'Lepas untuk menyegarkan',
+    'gesture.refreshing': 'Menyegarkan',
     'regionMismatch.back': 'Kembali ke Dashboard',
     'regionMismatch.description': 'QR ini berasal dari region lain. Validasi hanya dapat dilanjutkan jika device berada dalam scope validator.',
     'regionMismatch.deviceRegion': 'Region Device',

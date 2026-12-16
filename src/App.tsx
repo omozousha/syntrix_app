@@ -4,11 +4,11 @@
  */
 
 import React, { lazy, Suspense, useState, useEffect, useMemo, useCallback, useRef } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ApiError, api, type DeviceItem, type PopItem, type RegionItem, type SyntrixUser, type UserNotificationItem, type ValidatorValidationHistoryItem } from './services/api';
 import { App as CapacitorApp } from '@capacitor/app';
 import { Preferences } from '@capacitor/preferences';
-import { AlertTriangle } from 'lucide-react';
+import { AlertTriangle, RefreshCw } from 'lucide-react';
 import { MotionConfig, motion, AnimatePresence } from 'motion/react';
 import { AssetBrowserView } from './components/asset-browser-view';
 import { AppBottomNav } from './components/app-bottom-nav';
@@ -157,6 +157,9 @@ const FiberValidationApp = () => {
   });
   const [scanLoading, setScanLoading] = useState(false);
   const [detailLoading, setDetailLoading] = useState(false);
+  const queryClient = useQueryClient();
+  const [pullDistance, setPullDistance] = useState(0);
+  const [isPullRefreshing, setIsPullRefreshing] = useState(false);
   const [validationBackConfirmOpen, setValidationBackConfirmOpen] = useState(false);
   useEscapeKey(() => setValidationBackConfirmOpen(false), validationBackConfirmOpen);
   const backConfirmRef = useFocusTrap<HTMLDivElement>(validationBackConfirmOpen);
@@ -1210,6 +1213,105 @@ const FiberValidationApp = () => {
     };
   }, [handleNavigationBack]);
 
+  // Touch gestures (accelerators only — the visible back buttons and the
+  // Android hardware back remain the accessible alternatives):
+  // - edge swipe (either screen edge) performs the same back action as
+  //   handleNavigationBack, including closing the scanner first;
+  // - pull down from the top of the current scroller refreshes all queries.
+  useEffect(() => {
+    let startX = 0;
+    let startY = 0;
+    let startTime = 0;
+    let tracking = false;
+    let pulling = false;
+    let scrollerAtTop = false;
+    let edge: 'left' | 'right' | null = null;
+
+    const findScroller = (target: EventTarget | null): HTMLElement | null => {
+      let element = target instanceof HTMLElement ? target : null;
+      while (element && element !== document.body) {
+        const overflowY = window.getComputedStyle(element).overflowY;
+        if (
+          element.scrollHeight > element.clientHeight &&
+          (overflowY === 'auto' || overflowY === 'scroll' || overflowY === 'overlay')
+        ) {
+          return element;
+        }
+        element = element.parentElement;
+      }
+      return document.scrollingElement instanceof HTMLElement ? document.scrollingElement : null;
+    };
+
+    const onTouchStart = (event: TouchEvent) => {
+      const touch = event.touches[0];
+      if (!touch) return;
+      const target = event.target instanceof HTMLElement ? event.target : null;
+      if (target?.closest('input, textarea, select')) return;
+      startX = touch.clientX;
+      startY = touch.clientY;
+      startTime = Date.now();
+      tracking = true;
+      pulling = false;
+      const width = window.innerWidth;
+      edge = startX <= 28 ? 'left' : startX >= width - 28 ? 'right' : null;
+      const scroller = findScroller(target);
+      scrollerAtTop = !scroller || scroller.scrollTop <= 0;
+    };
+
+    const onTouchMove = (event: TouchEvent) => {
+      if (!tracking || !scrollerAtTop) return;
+      // Pull-to-refresh is disabled while the scanner is open.
+      if (document.body.classList.contains('barcode-scanner-active')) return;
+      const touch = event.touches[0];
+      if (!touch) return;
+      const dy = touch.clientY - startY;
+      const dx = touch.clientX - startX;
+      if (!pulling && dy > 12 && Math.abs(dy) > Math.abs(dx)) {
+        pulling = true;
+      }
+      if (pulling) {
+        setPullDistance(Math.min(Math.max(dy, 0), 130));
+        if (dy > 24) event.preventDefault();
+      }
+    };
+
+    const onTouchEnd = (event: TouchEvent) => {
+      if (!tracking) return;
+      tracking = false;
+      const touch = event.changedTouches[0];
+      const wasPulling = pulling;
+      pulling = false;
+      setPullDistance(0);
+      if (!touch) return;
+      const dx = touch.clientX - startX;
+      const dy = touch.clientY - startY;
+      const isEdgeSwipe =
+        Math.abs(dx) > 90 &&
+        Math.abs(dx) > Math.abs(dy) * 1.5 &&
+        Date.now() - startTime < 700 &&
+        ((edge === 'left' && dx > 0) || (edge === 'right' && dx < 0));
+      if (isEdgeSwipe) {
+        void handleNavigationBack();
+        return;
+      }
+      if (wasPulling && dy > 84) {
+        setIsPullRefreshing(true);
+        void queryClient.invalidateQueries().finally(() => setIsPullRefreshing(false));
+      }
+    };
+
+    document.addEventListener('touchstart', onTouchStart, { passive: true });
+    document.addEventListener('touchmove', onTouchMove, { passive: false });
+    document.addEventListener('touchend', onTouchEnd, { passive: true });
+    document.addEventListener('touchcancel', onTouchEnd, { passive: true });
+    return () => {
+      document.removeEventListener('touchstart', onTouchStart);
+      document.removeEventListener('touchmove', onTouchMove);
+      document.removeEventListener('touchend', onTouchEnd);
+      document.removeEventListener('touchcancel', onTouchEnd);
+    };
+  }, [handleNavigationBack, queryClient]);
+
   useEffect(() => {
     scrollToScreenTop();
   }, [activeTab, currentView, regionMismatchDevice?.id, selectedAssetDeviceType, selectedDevice?.id, selectedPop?.id]);
@@ -1619,6 +1721,33 @@ const FiberValidationApp = () => {
         description={toast.description}
         onClose={closeToast}
       />
+      {(pullDistance > 0 || isPullRefreshing) ? (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none fixed inset-x-0 z-[160] flex flex-col items-center gap-1"
+          style={{
+            top: 'max(0.75rem, env(safe-area-inset-top))',
+            opacity: isPullRefreshing ? 1 : Math.min(1, pullDistance / 84),
+          }}
+        >
+          <div className="flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-slate-900/90 text-white shadow-xl backdrop-blur-md">
+            <RefreshCw
+              className={`h-5 w-5 ${isPullRefreshing ? 'animate-spin' : ''}`}
+              style={isPullRefreshing ? undefined : { transform: `rotate(${(Math.min(pullDistance, 84) / 84) * 180}deg)` }}
+            />
+          </div>
+          <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-white/80">
+            {isPullRefreshing
+              ? translate(locale, 'gesture.refreshing')
+              : pullDistance > 84
+                ? translate(locale, 'gesture.releaseToRefresh')
+                : translate(locale, 'gesture.pullToRefresh')}
+          </p>
+        </div>
+      ) : null}
+      <span className="sr-only" role="status">
+        {isPullRefreshing ? translate(locale, 'gesture.refreshing') : ''}
+      </span>
       </Suspense>
       </LocaleProvider>
     </div>

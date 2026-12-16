@@ -25,6 +25,7 @@ export function QRScanner({ onClose, onScan }: QRScannerProps) {
   const hasScannedRef = useRef(false);
   const isClosingRef = useRef(false);
   const webScannerRef = useRef<Html5Qrcode | null>(null);
+  const closeButtonRef = useRef<HTMLButtonElement | null>(null);
   const webTrackRef = useRef<MediaStreamTrack | null>(null);
   const webZoomMaxRef = useRef(1);
   const [webTorchSupported, setWebTorchSupported] = useState(false);
@@ -69,6 +70,21 @@ export function QRScanner({ onClose, onScan }: QRScannerProps) {
     await Promise.allSettled([stopNativeBarcodeScan(), stopWebScanner()]);
     onCloseRef.current();
   }, []);
+
+  // Accessibility: move focus into the dialog on open, restore it to the
+  // trigger on close, and let Escape dismiss (WCAG 2.4.3, 2.1.2).
+  useEffect(() => {
+    const trigger = document.activeElement as HTMLElement | null;
+    closeButtonRef.current?.focus({ preventScroll: true });
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') void handleClose();
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('keydown', onKeyDown);
+      trigger?.focus({ preventScroll: true });
+    };
+  }, [handleClose]);
 
   const toggleTorch = useCallback(async () => {
     const nextTorch = !torchOn;
@@ -302,6 +318,9 @@ export function QRScanner({ onClose, onScan }: QRScannerProps) {
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
+      role="dialog"
+      aria-modal="true"
+      aria-label={t('qr.scannerTitle')}
       className="fixed inset-0 z-[100] flex flex-col bg-transparent"
     >
       {/* Web-scanner host (iOS/browser fallback): full-screen video behind
@@ -318,7 +337,7 @@ export function QRScanner({ onClose, onScan }: QRScannerProps) {
       >
         <div className="flex flex-col">
           <h2 className="text-lg font-bold tracking-tight text-white">{t('qr.scannerTitle')}</h2>
-          <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-white/70">{scannerStatus}</p>
+          <p role="status" className="font-mono text-[10px] font-bold uppercase tracking-wider text-white/70">{scannerStatus}</p>
         </div>
         <div className="flex items-center gap-2">
           {canUseNativeTorch() || webTorchSupported ? (
@@ -326,6 +345,7 @@ export function QRScanner({ onClose, onScan }: QRScannerProps) {
               type="button"
               onClick={() => void toggleTorch()}
               aria-label={t('camera.torch')}
+              aria-pressed={torchOn}
               className={`relative z-10 flex h-11 w-11 items-center justify-center rounded-[var(--app-radius-control)] border backdrop-blur-md transition-[color,background-color,border-color,transform] active:scale-[0.96] ${
                 torchOn
                   ? 'border-amber-400 bg-amber-500 text-slate-950 shadow-[0_0_15px_rgba(245,158,11,0.6)]'
@@ -336,6 +356,7 @@ export function QRScanner({ onClose, onScan }: QRScannerProps) {
             </button>
           ) : null}
           <button
+            ref={closeButtonRef}
             type="button"
             onClick={() => void handleClose()}
             aria-label={t('qr.closeScanner')}
@@ -367,7 +388,7 @@ export function QRScanner({ onClose, onScan }: QRScannerProps) {
 
         {/* Error overlay (e.g. permission denied) */}
         {scannerError ? (
-          <div className="absolute inset-x-8 top-1/2 -translate-y-1/2 rounded-[2rem] border border-white/15 bg-slate-950/95 p-6 text-center text-white shadow-2xl backdrop-blur-md">
+          <div role="alert" className="absolute inset-x-8 top-1/2 -translate-y-1/2 rounded-[2rem] border border-white/15 bg-slate-950/95 p-6 text-center text-white shadow-2xl backdrop-blur-md">
             <CameraIcon className="mx-auto mb-3 h-8 w-8 text-primary" />
             <p className="text-sm font-semibold">{t('qr.errorTitle')}</p>
             <p className="mt-2 text-xs font-medium leading-relaxed text-white/70">{scannerError}</p>

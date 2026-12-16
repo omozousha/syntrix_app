@@ -4,28 +4,6 @@ import Foundation
 import UIKit
 import Vision
 
-/// Full-bounds container for the capture preview layer. Keeps the layer
-/// sized to the container on rotation/resize.
-private final class PreviewContainerView: UIView {
-    let previewLayer: AVCaptureVideoPreviewLayer
-
-    init(session: AVCaptureSession) {
-        previewLayer = AVCaptureVideoPreviewLayer(session: session)
-        previewLayer.videoGravity = .resizeAspectFill
-        super.init(frame: .zero)
-        layer.addSublayer(previewLayer)
-    }
-
-    required init?(coder: NSCoder) {
-        fatalError("init(coder:) has not been implemented")
-    }
-
-    override func layoutSubviews() {
-        super.layoutSubviews()
-        previewLayer.frame = bounds
-    }
-}
-
 /// Native QR/barcode scanner for iOS, mirroring the Android
 /// `BarcodeScannerPlugin` (CameraX + ML Kit) contract used by
 /// `src/lib/native-barcode-scanner.ts`:
@@ -53,7 +31,8 @@ public class BarcodeScannerPlugin: CAPPlugin, CAPBridgedPlugin {
     private let session = AVCaptureSession()
     private let videoQueue = DispatchQueue(label: "io.syntrixone.barcode.video")
     private let videoOutput = AVCaptureVideoDataOutput()
-    private var previewContainer: PreviewContainerView?
+    private var previewLayer: AVCaptureVideoPreviewLayer?
+    private var boundsObservation: NSKeyValueObservation?
     private var currentDevice: AVCaptureDevice?
     private var isScanning = false
     private var isDetecting = false
@@ -100,8 +79,21 @@ public class BarcodeScannerPlugin: CAPPlugin, CAPBridgedPlugin {
                 strongSelf.isScanning = true
                 DispatchQueue.global(qos: .userInitiated).async {
                     strongSelf.session.startRunning()
+                    let running = strongSelf.session.isRunning
+                    if !running {
+                        strongSelf.session.stopRunning()
+                    }
+                    DispatchQueue.main.async {
+                        if running && strongSelf.previewLayer != nil {
+                            call.resolve(["active": true])
+                        } else {
+                            strongSelf.isScanning = false
+                            BarcodeScannerPlugin.activeDevice = nil
+                            strongSelf.detachPreview()
+                            call.reject("Camera could not be opened: capture session did not start")
+                        }
+                    }
                 }
-                call.resolve(["active": true])
             } catch {
                 strongSelf.isScanning = false
                 call.reject("Camera could not be opened: \(error.localizedDescription)")
@@ -146,27 +138,38 @@ public class BarcodeScannerPlugin: CAPPlugin, CAPBridgedPlugin {
     }
 
     private func attachPreview() {
-        guard previewContainer == nil, let webView = self.webView, let superview = webView.superview else { return }
+        // Insert the preview as the bottom sublayer of the WebView's own
+        // layer: the transparent page content draws above it, and layers
+        // never participate in hit testing, so overlay buttons stay
+        // tappable. (Inserting a container view into the window hierarchy
+        // proved unreliable under the scene-based hosting hierarchy.)
+        guard previewLayer == nil, let webView = self.webView else { return }
         previousWebViewOpaque = webView.isOpaque
         previousWebViewBackground = webView.backgroundColor
         webView.isOpaque = false
         webView.backgroundColor = .clear
+        webView.scrollView.backgroundColor = .clear
 
-        let container = PreviewContainerView(session: session)
-        container.frame = superview.bounds
-        container.autoresizingMask = [.flexibleWidth, .flexibleHeight]
-        container.backgroundColor = .clear
-        container.isUserInteractionEnabled = false
-        superview.insertSubview(container, belowSubview: webView)
-        previewContainer = container
+        let layer = AVCaptureVideoPreviewLayer(session: session)
+        layer.videoGravity = .resizeAspectFill
+        layer.frame = webView.bounds
+        webView.layer.insertSublayer(layer, at: 0)
+        previewLayer = layer
+        boundsObservation = webView.observe(\.bounds, options: [.new]) { [weak self] observed, _ in
+            guard let strongSelf = self else { return }
+            strongSelf.previewLayer?.frame = observed.bounds
+        }
     }
 
     private func detachPreview() {
-        previewContainer?.removeFromSuperview()
-        previewContainer = nil
+        boundsObservation?.invalidate()
+        boundsObservation = nil
+        previewLayer?.removeFromSuperlayer()
+        previewLayer = nil
         if let webView = self.webView {
             webView.isOpaque = previousWebViewOpaque
             webView.backgroundColor = previousWebViewBackground
+            webView.scrollView.backgroundColor = previousWebViewBackground
         }
     }
 
@@ -176,22 +179,26 @@ public class BarcodeScannerPlugin: CAPPlugin, CAPBridgedPlugin {
                 call.resolve()
                 return
             }
-            strongSelf.resetZoomAndTorch()
+            let device = strongSelf.currentDevice
             strongSelf.isScanning = false
-            if BarcodeScannerPlugin.activeDevice === strongSelf.currentDevice {
+            if BarcodeScannerPlugin.activeDevice === device {
                 BarcodeScannerPlugin.activeDevice = nil
             }
             strongSelf.currentDevice = nil
             strongSelf.detachPreview()
+            // Device reconfiguration and session stop stay off the main
+            // thread so the close button never hangs on lockForConfiguration.
             DispatchQueue.global(qos: .userInitiated).async {
+                if let device = device {
+                    strongSelf.resetZoomAndTorch(device: device)
+                }
                 strongSelf.session.stopRunning()
             }
             call.resolve()
         }
     }
 
-    private func resetZoomAndTorch() {
-        guard let device = currentDevice else { return }
+    private func resetZoomAndTorch(device: AVCaptureDevice) {
         do {
             try device.lockForConfiguration()
             defer { device.unlockForConfiguration() }
@@ -211,7 +218,7 @@ public class BarcodeScannerPlugin: CAPPlugin, CAPBridgedPlugin {
             return
         }
         let clamped = max(1.0, min(5.0, ratio))
-        DispatchQueue.main.async {
+        DispatchQueue.global(qos: .userInitiated).async {
             do {
                 try device.lockForConfiguration()
                 defer { device.unlockForConfiguration() }
@@ -219,9 +226,13 @@ public class BarcodeScannerPlugin: CAPPlugin, CAPBridgedPlugin {
                 let maxZoom = min(device.maxAvailableVideoZoomFactor, 5.0)
                 let target = min(max(CGFloat(clamped), minZoom), max(maxZoom, minZoom))
                 device.videoZoomFactor = target
-                call.resolve(["zoom": Double(clamped)])
+                DispatchQueue.main.async {
+                    call.resolve(["zoom": Double(clamped)])
+                }
             } catch {
-                call.reject("Zoom rejected by camera: \(error.localizedDescription)")
+                DispatchQueue.main.async {
+                    call.reject("Zoom rejected by camera: \(error.localizedDescription)")
+                }
             }
         }
     }
@@ -232,7 +243,7 @@ public class BarcodeScannerPlugin: CAPPlugin, CAPBridgedPlugin {
             return
         }
         let point = CGPoint(x: CGFloat(min(max(x, 0.0), 1.0)), y: CGFloat(min(max(y, 0.0), 1.0)))
-        DispatchQueue.main.async {
+        DispatchQueue.global(qos: .userInitiated).async {
             do {
                 try device.lockForConfiguration()
                 defer { device.unlockForConfiguration() }
@@ -247,7 +258,9 @@ public class BarcodeScannerPlugin: CAPPlugin, CAPBridgedPlugin {
             } catch {
                 // Tap-to-focus is best-effort; continuous autofocus covers it.
             }
-            call.resolve()
+            DispatchQueue.main.async {
+                call.resolve()
+            }
         }
     }
 
@@ -324,6 +337,7 @@ public class TorchPlugin: CAPPlugin, CAPBridgedPlugin {
     ]
 
     private var isTorchOn = false
+    private let torchQueue = DispatchQueue(label: "io.syntrixone.torch", qos: .userInitiated)
 
     private func backDevice() -> AVCaptureDevice? {
         BarcodeScannerPlugin.activeDevice ?? AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: .back)
@@ -350,15 +364,29 @@ public class TorchPlugin: CAPPlugin, CAPBridgedPlugin {
         call.resolve(["available": backDevice()?.hasTorch ?? false])
     }
 
+    // Device reconfiguration stays off the main thread: locking the
+    // capture device while a session is starting can block the caller.
     @objc public func enable(_ call: CAPPluginCall) {
-        call.resolve(["on": setTorch(true)])
+        torchQueue.async { [weak self] in
+            guard let strongSelf = self else { return }
+            let on = strongSelf.setTorch(true)
+            DispatchQueue.main.async { call.resolve(["on": on]) }
+        }
     }
 
     @objc public func disable(_ call: CAPPluginCall) {
-        call.resolve(["on": setTorch(false)])
+        torchQueue.async { [weak self] in
+            guard let strongSelf = self else { return }
+            let on = strongSelf.setTorch(false)
+            DispatchQueue.main.async { call.resolve(["on": on]) }
+        }
     }
 
     @objc public func toggle(_ call: CAPPluginCall) {
-        call.resolve(["on": setTorch(!isTorchOn)])
+        torchQueue.async { [weak self] in
+            guard let strongSelf = self else { return }
+            let on = strongSelf.setTorch(!strongSelf.isTorchOn)
+            DispatchQueue.main.async { call.resolve(["on": on]) }
+        }
     }
 }
