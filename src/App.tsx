@@ -1082,39 +1082,35 @@ const FiberValidationApp = () => {
           .filter((value) => value.length > 2 && value.length < 160 && !/^https?:\/\//i.test(value))
           .slice(0, 5);
 
-        for (const candidate of searchCandidates) {
+        // Sequential loops: each API call gets the full 15s timeout, so 5
+        // candidates x 2 searches could keep the loading dialog up for ~150s.
+        // Search all candidates in parallel and take the first match in
+        // candidate order instead.
+        const searchOnce = async (candidate: string, scoped: boolean) => {
           try {
             const response = await api.listDevices(accessToken, {
-              region_id: currentRegionId,
+              ...(scoped ? { region_id: currentRegionId } : {}),
               search: candidate,
               limit: 5,
             });
-            const foundDevice = response.rows.find(matchesLookup);
-            if (foundDevice) {
-              setOdpDevices((prev) => (prev.some((item) => item.id === foundDevice.id) ? prev.map((item) => (item.id === foundDevice.id ? foundDevice : item)) : [foundDevice, ...prev]));
-              setDevices((prev) => (prev.some((item) => item.id === foundDevice.id) ? prev.map((item) => (item.id === foundDevice.id ? foundDevice : item)) : [foundDevice, ...prev]));
-              await openValidationFromQr(foundDevice);
-              await finishScanLoading();
-              return;
-            }
+            return response.rows.find(matchesLookup) || null;
           } catch (error) {
-            console.warn('QR device search failed:', error);
+            console.warn(scoped ? 'QR device search failed:' : 'QR global device search failed:', error);
+            return null;
           }
+        };
 
-          try {
-            const response = await api.listDevices(accessToken, {
-              search: candidate,
-              limit: 5,
-            });
-            const foundDevice = response.rows.find(matchesLookup);
-            if (foundDevice) {
-              setDevices((prev) => (prev.some((item) => item.id === foundDevice.id) ? prev.map((item) => (item.id === foundDevice.id ? foundDevice : item)) : [foundDevice, ...prev]));
-              await openValidationFromQr(foundDevice);
-              await finishScanLoading();
-              return;
+        for (const scoped of [true, false]) {
+          const results = await Promise.all(searchCandidates.map((candidate) => searchOnce(candidate, scoped)));
+          const foundDevice = results.find(Boolean) as DeviceItem | undefined;
+          if (foundDevice) {
+            if (scoped) {
+              setOdpDevices((prev) => (prev.some((item) => item.id === foundDevice.id) ? prev.map((item) => (item.id === foundDevice.id ? foundDevice : item)) : [foundDevice, ...prev]));
             }
-          } catch (error) {
-            console.warn('QR global device search failed:', error);
+            setDevices((prev) => (prev.some((item) => item.id === foundDevice.id) ? prev.map((item) => (item.id === foundDevice.id ? foundDevice : item)) : [foundDevice, ...prev]));
+            await openValidationFromQr(foundDevice);
+            await finishScanLoading();
+            return;
           }
         }
       }
