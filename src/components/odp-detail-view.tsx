@@ -604,14 +604,14 @@ export function OdpDetailView({ accessToken, device, pop, regionName, onBack }: 
       transition={{ duration: 0.18, ease: 'easeOut' }}
       className="app-page-x app-page-bottom flex-1 space-y-6 pt-[calc(var(--safe-area-top)+0.85rem)]"
     >
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-3">
         <button
           type="button"
           onClick={onBack}
-          className="flex items-center gap-2 rounded-[var(--app-radius-control)] border border-border/60 bg-card px-3 py-2 text-xs font-medium text-muted-foreground shadow-2xs transition-[color,border-color,transform] hover:border-primary/40 hover:text-foreground active:scale-[0.96] focus-visible:ring-2 focus-visible:ring-ring"
+          className="flex min-w-0 items-center gap-2 rounded-[var(--app-radius-control)] border border-border/60 bg-card px-3 py-2 text-xs font-medium text-muted-foreground shadow-2xs transition-[color,border-color,transform] hover:border-primary/40 hover:text-foreground active:scale-[0.96] focus-visible:ring-2 focus-visible:ring-ring"
         >
-          <ArrowLeft className="h-3.5 w-3.5" />
-          <span>{t('asset.deviceList')}</span>
+          <ArrowLeft className="h-3.5 w-3.5 shrink-0" />
+          <span className="truncate">{t('asset.deviceList')}</span>
         </button>
         <StatusBadge type={toBadgeStatus(effectiveValidationStatus || device.status)} />
       </div>
@@ -663,7 +663,7 @@ export function OdpDetailView({ accessToken, device, pop, regionName, onBack }: 
       </AppCard>
 
       <DetailSection title={t('detail.qrIdentity')} description={t('detail.qrIdentityDescription')}>
-        <div className="grid grid-cols-2 gap-2.5">
+        <div className="grid grid-cols-2 gap-2.5 [&>*]:min-w-0">
           <InfoTile label={t('detail.deviceType')} value={deviceType} />
           <InfoTile label={t('detail.inventoryId')} value={device.device_id || device.inventory_id} />
           <InfoTile label={t('detail.deviceName')} value={getDeviceName(device)} />
@@ -674,7 +674,7 @@ export function OdpDetailView({ accessToken, device, pop, regionName, onBack }: 
       </DetailSection>
 
       <DetailSection title={isOdp ? t('validation.identityTitle') : `${t('validation.identity')} ${t('app.device')}`}>
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-2 gap-3 [&>*]:min-w-0">
           <InfoTile label={isOdp ? t('detail.inventoryId') : t('detail.deviceId')} value={device.device_id || device.inventory_id} />
           <InfoTile label={isOdp ? 'Nama ODP Lama' : t('detail.deviceName')} value={isOdp ? valueOf(latestFieldValidation.old_device_name as string | null, device.device_name) : device.device_name} />
           {isOdp ? <InfoTile label={t('detail.newOdpName')} value={valueOf(latestFieldValidation.new_device_name as string | null)} /> : null}
@@ -696,7 +696,7 @@ export function OdpDetailView({ accessToken, device, pop, regionName, onBack }: 
       ) : null}
 
       <DetailSection title={t('detail.relationVendor')}>
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-2 gap-3 [&>*]:min-w-0">
           <InfoTile label="Region" value={regionLabel} />
           <InfoTile label="POP" value={popName} />
           <InfoTile label="Tenant" value={tenantLabel} />
@@ -708,7 +708,7 @@ export function OdpDetailView({ accessToken, device, pop, regionName, onBack }: 
       </DetailSection>
 
       <DetailSection title={t('detail.capacityNetwork')}>
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-2 gap-3 [&>*]:min-w-0">
           {!isOdp ? <InfoTile label="Management IP" value={device.management_ip} /> : null}
           {!isOdp ? <InfoTile label="Capacity Core" value={device.capacity_core} /> : null}
           {!isOdp ? <InfoTile label="Used Core" value={device.used_core} /> : null}
@@ -723,7 +723,7 @@ export function OdpDetailView({ accessToken, device, pop, regionName, onBack }: 
 
       {isOdp ? (
         <DetailSection title={t('detail.topologySummary')} description={t('detail.topologySummaryDescription')}>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-3 [&>*]:min-w-0">
             <InfoTile label="Upstream Connection" value={upstreamConnectionTotal} />
             <InfoTile label="Active Ports" value={activePortTotal} />
             <InfoTile label="Assigned Customer" value={assignedCustomerTotal} />
@@ -748,12 +748,12 @@ export function OdpDetailView({ accessToken, device, pop, regionName, onBack }: 
             <div className="flex size-10 items-center justify-center rounded-[var(--app-radius-control)] bg-primary/10 text-primary border border-primary/20 shrink-0">
               <MapPin className="h-5 w-5" />
             </div>
-            <div className="min-w-0">
+            <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-bold text-foreground">{popName}</p>
-              <p className="mt-0.5 text-xs text-muted-foreground">{location}</p>
+              <p className="mt-0.5 truncate text-xs text-muted-foreground">{location}</p>
             </div>
           </div>
-          <div className="grid grid-cols-2 gap-2.5">
+          <div className="grid grid-cols-2 gap-2.5 [&>*]:min-w-0">
             <InfoTile label={t('detail.address')} value={device.address || location} />
             <InfoTile label="Koordinat GPS" value={device.latitude && device.longitude ? `${Number(device.latitude).toFixed(5)}, ${Number(device.longitude).toFixed(5)}` : '-'} />
           </div>

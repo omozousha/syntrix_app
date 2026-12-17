@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Preferences } from '@capacitor/preferences';
 import { AlertTriangle, ArrowLeft, CheckCircle2, ChevronLeft, ChevronRight, Cpu, FileCheck2, Loader2, LocateFixed, X } from 'lucide-react';
 import { motion } from 'motion/react';
@@ -17,7 +18,7 @@ import { APP_STATE_KEYS, getDeviceName, getDeviceSerial, getPopName } from '../l
 import { readCurrentLocation, type EvidenceLocation } from '../lib/photo-evidence';
 import { useLocale, type LocaleKey } from '../lib/locale';
 import { ActivityDialog, type ActivityDialogTone } from './ui/activity-dialog';
-import { useEscapeKey, useFocusTrap } from './ui/app-ui';
+import { AppAlert, useEscapeKey, useFocusTrap } from './ui/app-ui';
 import { AppLoader } from './app-loader';
 import { FilePicker, InputGroup, MiniSelect, PortMetric, ReviewMetric, StepPill, formatLocationPreview } from './validation-form-parts';
 import { fileToBase64, isNetworkConnected, saveOfflineValidationItem, type OfflinePhotoEntry } from '../lib/offline-storage';
@@ -572,12 +573,10 @@ function GenericDeviceValidationForm({
       </section>
 
       {error ? (
-        <div role="alert" className="mb-4 rounded-[var(--app-radius-control)] border border-rose-200 bg-rose-50 p-4 text-sm font-bold text-rose-700">
-          <div className="flex gap-2">
-            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-            <span>{error}</span>
-          </div>
-        </div>
+        <AppAlert className="mb-4 flex gap-2 text-sm font-bold">
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+          <span className="min-w-0 break-words">{error}</span>
+        </AppAlert>
       ) : null}
 
       <div className="space-y-4">
@@ -1367,12 +1366,10 @@ function OdpValidationForm({ deviceName, accessToken, device, pop, onClose, onSu
       ) : null}
 
       {error ? (
-        <div role="alert" className="mb-4 rounded-[var(--app-radius-control)] border border-rose-200 bg-rose-50 p-4 text-sm font-bold text-rose-700">
-          <div className="flex gap-2">
-            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-            <span>{error}</span>
-          </div>
-        </div>
+        <AppAlert className="mb-4 flex gap-2 text-sm font-bold">
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+          <span className="min-w-0 break-words">{error}</span>
+        </AppAlert>
       ) : null}
 
       {draftRestored ? (
@@ -1627,7 +1624,7 @@ function OdpValidationForm({ deviceName, accessToken, device, pop, onClose, onSu
         </div>
       ) : null}
 
-      {device ? <div className="app-fixed-bottom fixed left-1/2 z-40 grid w-[min(calc(100%-1.5rem),28rem)] -translate-x-1/2 grid-cols-2 gap-3">
+      {device ? createPortal(<div className="app-fixed-bottom fixed left-1/2 z-40 grid w-[min(calc(100%-1.5rem),28rem)] -translate-x-1/2 grid-cols-2 gap-3">
         <button
           type="button"
           onClick={activeIndex === 0 ? requestClose : goBack}
@@ -1652,7 +1649,7 @@ function OdpValidationForm({ deviceName, accessToken, device, pop, onClose, onSu
             <ChevronRight className="h-4 w-4" />
           </button>
         )}
-      </div> : null}
+      </div>, document.body) : null}
 
       {closeConfirmOpen ? (
         <div className="fixed inset-0 z-[190] flex items-center justify-center bg-slate-950/40 px-6 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="validation-close-confirm-title">

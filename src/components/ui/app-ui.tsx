@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { motion } from 'motion/react';
 import { ArrowLeft, X } from 'lucide-react';
 import { isIOS } from '../../lib/platform';
@@ -319,7 +320,10 @@ export function BottomSheet({
   const sheetRef = useFocusTrap<HTMLDivElement>(open);
   if (!open) return null;
 
-  return (
+  // Portal to body: a fixed overlay rendered inside an animated (transformed)
+  // ancestor is positioned against that ancestor, not the viewport, which
+  // shifted the sheet sideways in the validation form.
+  return createPortal(
     <div className="fixed inset-0 z-[120] flex items-end bg-slate-950/60 backdrop-blur-sm">
       <button type="button" className="absolute inset-0" onClick={onClose} aria-label={t('about.close')} tabIndex={-1} />
       <motion.div
@@ -331,7 +335,7 @@ export function BottomSheet({
         animate={{ y: 0, opacity: 1 }}
         exit={{ y: 60, opacity: 0 }}
         transition={{ type: 'spring', damping: 25, stiffness: 350 }}
-        className="relative max-h-[85vh] supports-[height:100dvh]:max-h-[85dvh] w-full overflow-y-auto overscroll-contain rounded-t-3xl border-t border-border/60 bg-card p-5 shadow-2xl space-y-4"
+        className="relative max-h-[85vh] supports-[height:100dvh]:max-h-[85dvh] w-full overflow-y-auto overscroll-contain rounded-t-3xl border-t border-border/60 bg-card p-5 pb-[calc(var(--safe-area-bottom)+1.25rem)] shadow-2xl space-y-4"
       >
         <div className="mx-auto h-1.5 w-10 rounded-full bg-muted-foreground/30" />
         <div className="flex items-center justify-between gap-4 border-b border-border/40 pb-3">
@@ -345,7 +349,8 @@ export function BottomSheet({
         </div>
         {children}
       </motion.div>
-    </div>
+    </div>,
+    document.body
   );
 }
 
