@@ -159,6 +159,15 @@ export function extractDeviceLookupValues(rawValue: string) {
 
   values.add(value);
 
+  const addDecodedCandidate = (candidate?: string) => {
+    if (!candidate) return;
+    try {
+      values.add(decodeURIComponent(candidate));
+    } catch {
+      values.add(candidate);
+    }
+  };
+
   try {
     const parsed = new URL(value);
     const pathParts = parsed.pathname.split('/').filter(Boolean);
@@ -166,14 +175,13 @@ export function extractDeviceLookupValues(rawValue: string) {
     const queryCandidates = ['id', 'device_id', 'odp_id', 'entity_id']
       .map((key) => parsed.searchParams.get(key))
       .filter(Boolean) as string[];
-    [lastPart, ...queryCandidates].forEach((item) => {
-      if (item) values.add(decodeURIComponent(item));
-    });
+    addDecodedCandidate(lastPart);
+    queryCandidates.forEach(addDecodedCandidate);
   } catch {
     const withoutQuery = value.split('?')[0];
     const pathParts = withoutQuery.split('/').filter(Boolean);
     const lastPart = pathParts[pathParts.length - 1];
-    if (lastPart) values.add(decodeURIComponent(lastPart));
+    addDecodedCandidate(lastPart);
   }
 
   const uuidMatch = value.match(/[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}/i);

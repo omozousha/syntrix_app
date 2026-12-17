@@ -519,19 +519,28 @@ async function request<T>(path: string, options: ApiOptions = {}): Promise<T> {
   // Hard timeout so a hung network call can never freeze session bootstrap
   // (App.tsx loadState) — the finally block must always run. Uploads get a
   // longer budget because field photos are large and links are slow.
-  const response = await fetch(buildUrl(path), {
-    ...rest,
-    headers: mergedHeaders,
-    body: requestBody,
-    signal: AbortSignal.timeout(requestBody instanceof FormData ? 120_000 : 15_000),
-  });
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), requestBody instanceof FormData ? 120_000 : 15_000);
+  try {
+    const response = await fetch(buildUrl(path), {
+      ...rest,
+      headers: mergedHeaders,
+      body: requestBody,
+      signal: controller.signal,
+    });
 
-  const payload = await response.json().catch(() => ({}));
-  if (!response.ok) {
-    throw new ApiError(payload?.message || `Request failed with status ${response.status}`, response.status);
+    const payload = await response.json().catch((error) => {
+      if (controller.signal.aborted) throw error;
+      return {};
+    });
+    if (!response.ok) {
+      throw new ApiError(payload?.message || `Request failed with status ${response.status}`, response.status);
+    }
+
+    return payload as T;
+  } finally {
+    clearTimeout(timeout);
   }
-
-  return payload as T;
 }
 
 function normalizeList<T>(payload: ApiEnvelope<T[]>): ResourceList<T> {

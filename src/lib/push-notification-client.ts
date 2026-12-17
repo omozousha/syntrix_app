@@ -125,7 +125,7 @@ export async function setupPushNotifications(accessToken: string, handlers: Push
       handlers.onRegistrationError?.(error);
     }),
     PushNotifications.addListener('pushNotificationReceived', (notification) => {
-      showForegroundStatusNotification(notification);
+      if (Capacitor.getPlatform() !== 'ios') void showForegroundStatusNotification(notification);
       handlers.onForeground?.(notification);
     }),
     PushNotifications.addListener('pushNotificationActionPerformed', (action) => {

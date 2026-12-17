@@ -1014,7 +1014,6 @@ const FiberValidationApp = () => {
 
   async function handleQrResult(result: string) {
     if (scanLookupInFlightRef.current) return;
-    scanLookupInFlightRef.current = true;
     const lookupValues = extractDeviceLookupValues(result);
     const normalizedValues = lookupValues.map((value) => value.toLowerCase());
     const scanStartedAt = Date.now();
@@ -1022,6 +1021,7 @@ const FiberValidationApp = () => {
       [device.id, device.device_id, device.device_code, device.device_name, device.inventory_id, device.serial_number]
         .filter(Boolean)
         .some((value) => normalizedValues.includes(String(value).toLowerCase()))
+    scanLookupInFlightRef.current = true;
     setIsScannerOpen(false);
     setScanLoading(true);
     // Keep the loading dialog perceptible for fast local lookups: without
@@ -1117,6 +1117,10 @@ const FiberValidationApp = () => {
 
       setScannedResult(null);
       showScanDialog(translate(locale, 'qr.mismatch'), translate(locale, 'qr.notFoundDescription'));
+    } catch (error) {
+      console.warn('Failed to process scanned QR:', error);
+      setScannedResult(null);
+      showScanDialog(translate(locale, 'qr.mismatch'), translate(locale, 'qr.mismatchDescription'));
     } finally {
       setScanLoading(false);
       scanLookupInFlightRef.current = false;

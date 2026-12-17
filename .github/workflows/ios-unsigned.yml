@@ -26,6 +26,9 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Build web assets
+        run: npm run build
+
       - name: Sync Capacitor iOS
         run: npx cap sync ios
 
@@ -45,7 +48,7 @@ jobs:
       - name: Package unsigned IPA
         run: |
           mkdir -p Payload
-          cp -r build/Build/Products/debug-iphoneos/App.app Payload/
+          cp -r build/Build/Products/Debug-iphoneos/App.app Payload/
           zip -qr Syntrix-One-unsigned.ipa Payload
           ls -lh Syntrix-One-unsigned.ipa
 

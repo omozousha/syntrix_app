@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Camera, CameraDirection, CameraResultType, CameraSource } from '@capacitor/camera';
-import { CameraIcon, Loader2, RefreshCw, X, Zap } from 'lucide-react';
+import { CameraIcon, RefreshCw, X, Zap } from 'lucide-react';
 import { motion } from 'motion/react';
 import { AppButton } from './ui/app-ui';
 import { useLocale } from '../lib/locale';
@@ -34,7 +34,6 @@ export function QRScanner({ onClose, onScan }: QRScannerProps) {
   const [scannerStatus, setScannerStatus] = useState(t('qr.startingCamera'));
   const [scannerError, setScannerError] = useState('');
   const [isClosing, setIsClosing] = useState(false);
-  const [scanSucceeded, setScanSucceeded] = useState(false);
   const [isPhotoScanning, setIsPhotoScanning] = useState(false);
   const [torchOn, setTorchOn] = useState(false);
   const [zoomValue, setZoomValue] = useState(1);
@@ -156,7 +155,6 @@ export function QRScanner({ onClose, onScan }: QRScannerProps) {
     isClosingRef.current = true;
     setIsClosing(true);
     setScannerStatus(t('qr.scannedOpening'));
-    setScanSucceeded(true);
 
     if (torchOnRef.current) {
       void setNativeTorch(false);
@@ -223,7 +221,6 @@ export function QRScanner({ onClose, onScan }: QRScannerProps) {
     hasScannedRef.current = false;
     isClosingRef.current = false;
     setIsClosing(false);
-    setScanSucceeded(false);
     setScannerError('');
     setScannerStatus(t('qr.openingCamera'));
 
@@ -447,19 +444,6 @@ export function QRScanner({ onClose, onScan }: QRScannerProps) {
           {t('qr.instruction')}
         </p>
       </div>
-
-      {scanSucceeded ? (
-        <div
-          role="status"
-          className="absolute inset-0 z-20 flex items-center justify-center bg-slate-950/45 px-6 backdrop-blur-sm"
-        >
-          <div className="flex w-full max-w-xs flex-col items-center gap-3 rounded-[var(--app-radius-sheet)] border border-border/60 bg-card p-6 text-center shadow-2xl">
-            <Loader2 className="h-8 w-8 animate-spin text-primary" aria-hidden="true" />
-            <p className="text-sm font-bold text-foreground">{t('qr.loadingData')}</p>
-            <p className="text-xs leading-relaxed text-muted-foreground">{t('qr.loadingDataDescription')}</p>
-          </div>
-        </div>
-      ) : null}
     </motion.div>
   );
 }
