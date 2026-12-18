@@ -92,7 +92,7 @@ export function DashboardHomeView({
           onClick={onOpenValidationHistory}
           className="flex w-full items-center gap-3 rounded-[var(--app-radius-card)] border border-border/60 bg-card p-3 text-start transition-[border-color,background-color] duration-200 hover:border-primary/40 active:scale-[0.96] focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transform-none"
         >
-          <div className="flex size-10 shrink-0 items-center justify-center rounded-[var(--app-radius-control)] border border-primary/20 bg-primary/10 text-primary">
+          <div className="flex size-10 shrink-0 items-center justify-center rounded-[var(--app-radius-control)] border border-border bg-accent text-accent-foreground">
             <ClipboardCheck className="size-5" aria-hidden="true" />
           </div>
           <div className="min-w-0 flex-1">

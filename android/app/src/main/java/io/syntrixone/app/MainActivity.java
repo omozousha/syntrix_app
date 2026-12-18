@@ -29,7 +29,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(BarcodeScannerPlugin.class);
         super.onCreate(savedInstanceState);
         ensureHighPriorityNotificationChannel();
-        enableEdgeToEdgeLayout();
+        configureSystemBars();
         optimizeWebView();
     }
 
@@ -73,11 +73,13 @@ public class MainActivity extends BridgeActivity {
         manager.createNotificationChannel(channel);
     }
 
-    private void enableEdgeToEdgeLayout() {
+    private void configureSystemBars() {
         Window window = getWindow();
-        WindowCompat.setDecorFitsSystemWindows(window, false);
-        window.setStatusBarColor(Color.TRANSPARENT);
-        window.setNavigationBarColor(Color.TRANSPARENT);
+        // Capacitor's native inset fallback starts at Android 15.
+        boolean edgeToEdge = Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM;
+        WindowCompat.setDecorFitsSystemWindows(window, !edgeToEdge);
+        window.setStatusBarColor(edgeToEdge ? Color.TRANSPARENT : Color.WHITE);
+        window.setNavigationBarColor(edgeToEdge ? Color.TRANSPARENT : Color.BLACK);
         // The root <body> element carries the app background color (CSS
         // --background token). Making the window background transparent lets
         // native views (PreviewView for QR scanner) show through the
@@ -91,7 +93,7 @@ public class MainActivity extends BridgeActivity {
 
         WindowInsetsControllerCompat controller = WindowCompat.getInsetsController(window, window.getDecorView());
         controller.setAppearanceLightStatusBars(true);
-        controller.setAppearanceLightNavigationBars(true);
+        controller.setAppearanceLightNavigationBars(edgeToEdge);
     }
 
     @SuppressWarnings("deprecation")

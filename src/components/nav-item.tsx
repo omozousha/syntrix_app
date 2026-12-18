@@ -19,7 +19,7 @@ function NavItemComponent({ icon: Icon, label, active, onClick }: NavItemProps) 
     >
       <div className={`flex items-center justify-center rounded-full px-3.5 py-1.5 transition-colors duration-200 ${
         active
-          ? 'bg-primary/15 text-primary border border-primary/30 shadow-lg shadow-primary/20'
+          ? 'bg-accent text-accent-foreground border border-border'
           : 'bg-transparent border border-transparent'
       }`}>
         <Icon className="h-4.5 w-4.5" />
